@@ -16,7 +16,7 @@ pub async fn dlna_discover() -> Vec<DlnaServer> {
         };
 
     let mut servers = Vec::new();
-    match rupnp::discover(&search_target, std::time::Duration::from_secs(3)).await {
+    match rupnp::discover(&search_target, std::time::Duration::from_secs(3), None).await {
         Ok(stream) => {
             futures::pin_mut!(stream);
             while let Ok(Some(device)) = stream.try_next().await {
