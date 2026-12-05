@@ -20,14 +20,21 @@ describe('HotkeyOverlay', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('stops double-clicks from reaching the window behind it', () => {
-    const parentDblClick = vi.fn()
-    render(
-      <div onDoubleClick={parentDblClick}>
-        <HotkeyOverlay onClose={() => {}} />
-      </div>,
-    )
-    fireEvent.doubleClick(screen.getByRole('dialog'))
-    expect(parentDblClick).not.toHaveBeenCalled()
+  it('closes on Esc without letting the key reach document listeners', () => {
+    const onClose = vi.fn()
+    const docKeydown = vi.fn()
+    document.addEventListener('keydown', docKeydown)
+    render(<HotkeyOverlay onClose={onClose} />)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(docKeydown).not.toHaveBeenCalled()
+    document.removeEventListener('keydown', docKeydown)
+  })
+
+  it('ignores other keys', () => {
+    const onClose = vi.fn()
+    render(<HotkeyOverlay onClose={onClose} />)
+    fireEvent.keyDown(document, { key: 'm' })
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

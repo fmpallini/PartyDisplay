@@ -19,26 +19,23 @@ pub fn start_audio_capture(app: tauri::AppHandle) -> Result<(), String> {
         return Ok(()); // Already running.
     }
     std::thread::spawn(move || {
-        loop {
-            match run_loopback(app.clone()) {
-                Ok(true) => continue, // device changed — restart on new default
-                Ok(false) => break,
-                Err(e) => {
-                    eprintln!("Loopback error: {e}");
-                    let _ = app.emit("audio-capture-error", e.to_string());
-                    break;
-                }
+        // Ok(()) means the default device changed — restart on the new default.
+        let err = loop {
+            if let Err(e) = run_loopback(app.clone()) {
+                break e;
             }
-        }
+        };
+        eprintln!("Loopback error: {err}");
+        let _ = app.emit("audio-capture-error", err.to_string());
         CAPTURE_RUNNING.store(false, Ordering::SeqCst);
     });
     Ok(())
 }
 
 /// Captures loopback audio from the current default output device.
-/// Returns Ok(true) if the default device changed and capture should restart,
-/// Ok(false) on clean exit, or Err on a fatal error.
-fn run_loopback(app: tauri::AppHandle) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
+/// Blocks while capturing. Returns Ok(()) when the default device changed and
+/// capture should restart on the new default, or Err on a fatal error.
+fn run_loopback(app: tauri::AppHandle) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let device = cpal::default_host()
         .default_output_device()
         .ok_or("No default output device")?;
@@ -87,10 +84,11 @@ fn run_loopback(app: tauri::AppHandle) -> Result<bool, Box<dyn std::error::Error
         match err.kind() {
             cpal::ErrorKind::StreamInvalidated | cpal::ErrorKind::DeviceNotAvailable => {
                 println!("🔄 Default audio output changed ({err}). Restarting capture.");
-                return Ok(true);
+                return Ok(());
             }
             _ => eprintln!("WASAPI stream error: {err}"),
         }
     }
-    Ok(false)
+    // The stream owns error_tx, so the channel only closes if cpal drops the callback.
+    Err("Loopback stream closed unexpectedly".into())
 }

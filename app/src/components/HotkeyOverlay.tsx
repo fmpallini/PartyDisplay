@@ -1,15 +1,26 @@
+import { useEffect } from 'react'
 import { HOTKEYS } from '../lib/hotkeys'
 
 /** Semi-transparent hotkey cheat sheet for the display window (toggled with F1). */
 export function HotkeyOverlay({ onClose }: { onClose: () => void }) {
+  // Esc closes the overlay. Capture phase runs before the window's own Esc handling
+  // (exit fullscreen), so the first Esc only dismisses the overlay.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      onClose()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [onClose])
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Keyboard shortcuts"
       onClick={onClose}
-      // Keep double-clicks on the overlay from toggling fullscreen on the window behind it
-      onDoubleClick={e => e.stopPropagation()}
       style={{
         position: 'fixed', inset: 0, zIndex: 300,
         background: 'rgba(0,0,0,0.45)',
@@ -32,7 +43,7 @@ export function HotkeyOverlay({ onClose }: { onClose: () => void }) {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, auto auto)', columnGap: 18, rowGap: 9, alignItems: 'center' }}>
           {HOTKEYS.map(({ key, action }) => (
-            <div key={key + action} style={{ display: 'contents' }}>
+            <div key={key} style={{ display: 'contents' }}>
               <kbd style={{
                 justifySelf: 'end',
                 background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.22)',

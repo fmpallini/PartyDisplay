@@ -16,5 +16,5 @@ export const HOTKEYS: { key: string; action: string }[] = [
   { key: 'Num 4 / 6', action: 'Previous / next track'    },
   { key: 'Num 5',     action: 'Play / pause music'        },
   { key: 'Num + / −', action: 'Volume up / down'          },
-  { key: 'F1',        action: 'Show / hide hotkeys (display window)' },
+  { key: 'F1',        action: 'Show / hide hotkeys' },
 ]

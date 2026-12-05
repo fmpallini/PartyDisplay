@@ -78,8 +78,6 @@ export default function DisplayWindow() {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        // First Esc closes the hotkey overlay; the next one exits fullscreen
-        if (helpVisible) { setHelpVisible(false); return }
         setIsFullscreen(false)
         invoke('exit_display_fullscreen').catch(console.error)
         emit('fullscreen-changed', { fullscreen: false }).catch(console.error)
@@ -87,7 +85,7 @@ export default function DisplayWindow() {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [helpVisible])
+  }, [])
 
   // Live-update display settings from control panel
   useEffect(() => {
