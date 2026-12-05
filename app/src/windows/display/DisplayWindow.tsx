@@ -17,6 +17,7 @@ import { ClockWeatherWidget } from '../../components/ClockWeatherWidget'
 import { useLyrics } from '../../hooks/useLyrics'
 import { LyricsOverlay } from '../../components/LyricsOverlay'
 import { LyricsSplitPanel } from '../../components/LyricsSplitPanel'
+import { HotkeyOverlay } from '../../components/HotkeyOverlay'
 import type { TrackInfo } from '../../lib/player-types'
 
 export default function DisplayWindow() {
@@ -50,6 +51,7 @@ export default function DisplayWindow() {
   const presetIdxMountedRef = useRef(false)
 
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [helpVisible,  setHelpVisible]  = useState(false)
   const [cursorHidden, setCursorHidden] = useState(false)
   const cursorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -76,6 +78,8 @@ export default function DisplayWindow() {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
+        // First Esc closes the hotkey overlay; the next one exits fullscreen
+        if (helpVisible) { setHelpVisible(false); return }
         setIsFullscreen(false)
         invoke('exit_display_fullscreen').catch(console.error)
         emit('fullscreen-changed', { fullscreen: false }).catch(console.error)
@@ -83,7 +87,7 @@ export default function DisplayWindow() {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [])
+  }, [helpVisible])
 
   // Live-update display settings from control panel
   useEffect(() => {
@@ -165,6 +169,7 @@ export default function DisplayWindow() {
     onMusicNext:           () => emit('display-hotkey', { action: 'music-next'     }).catch(console.error),
     onVolumeUp:            () => emit('display-hotkey', { action: 'vol-up'         }).catch(console.error),
     onVolumeDown:          () => emit('display-hotkey', { action: 'vol-down'       }).catch(console.error),
+    onToggleHelp:          () => setHelpVisible(v => !v),
   })
 
   const lyrics = useLyrics(currentTrack, positionMs)
@@ -252,6 +257,7 @@ export default function DisplayWindow() {
       <SongToast   displayMs={displaySettings.toastDurationMs} zoom={displaySettings.songZoom}   />
       <VolumeToast displayMs={displaySettings.toastDurationMs} zoom={displaySettings.volumeZoom} />
       {presetToastText && <PresetToastBanner name={presetToastText} visible={presetToastVis} />}
+      {helpVisible && <HotkeyOverlay onClose={() => setHelpVisible(false)} />}
 
       {vizMode === 'visualizer' ? (
         // ── Full-screen visualizer ─────────────────────────────────────────

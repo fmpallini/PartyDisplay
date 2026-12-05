@@ -90,3 +90,4 @@ Run against the built `party-display.exe` release artifact.
 - [ ] Numpad 5 (or configured play/pause hotkey) toggles playback
 - [ ] Numpad 4 / 6 (prev/next) change tracks
 - [ ] PageUp / PageDown cycle visualizer presets
+- [ ] F1 in the display window shows / hides the hotkey overlay (Esc and click also close it)

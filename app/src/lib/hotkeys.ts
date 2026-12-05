@@ -1,0 +1,20 @@
+/** Keyboard shortcuts shown in the Help panel and the display window's F1 overlay. */
+export const HOTKEYS: { key: string; action: string }[] = [
+  { key: '→ / ←',    action: 'Next / previous photo'     },
+  { key: 'Space',     action: 'Pause / resume slideshow'  },
+  { key: 'M',         action: 'Cycle visualizer mode'     },
+  { key: 'PgUp',      action: 'Next visualizer preset'    },
+  { key: 'PgDn',      action: 'Previous visualizer preset'},
+  { key: 'T',         action: 'Toggle track overlay'      },
+  { key: 'B',         action: 'Toggle battery'            },
+  { key: 'P',         action: 'Toggle photo counter'      },
+  { key: 'C',         action: 'Toggle clock & weather'    },
+  { key: 'L',         action: 'Toggle lyrics'             },
+  { key: 'F',         action: 'Toggle fullscreen'         },
+  { key: 'Esc',       action: 'Exit fullscreen'           },
+  { key: 'Dbl-click', action: 'Toggle fullscreen'         },
+  { key: 'Num 4 / 6', action: 'Previous / next track'    },
+  { key: 'Num 5',     action: 'Play / pause music'        },
+  { key: 'Num + / −', action: 'Volume up / down'          },
+  { key: 'F1',        action: 'Show / hide hotkeys (display window)' },
+]
