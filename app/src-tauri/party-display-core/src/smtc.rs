@@ -160,28 +160,46 @@ mod tests {
 
     #[test]
     fn position_extrapolates_while_playing() {
-        assert_eq!(current_position_ms(10_000, 200_000, 1_000_000, 1_030_000, true), 40_000);
+        assert_eq!(
+            current_position_ms(10_000, 200_000, 1_000_000, 1_030_000, true),
+            40_000
+        );
     }
 
     #[test]
     fn position_unchanged_when_paused() {
-        assert_eq!(current_position_ms(10_000, 200_000, 1_000_000, 1_030_000, false), 10_000);
+        assert_eq!(
+            current_position_ms(10_000, 200_000, 1_000_000, 1_030_000, false),
+            10_000
+        );
     }
 
     #[test]
     fn position_clamped_to_duration() {
-        assert_eq!(current_position_ms(190_000, 200_000, 1_000_000, 1_030_000, true), 200_000);
+        assert_eq!(
+            current_position_ms(190_000, 200_000, 1_000_000, 1_030_000, true),
+            200_000
+        );
     }
 
     #[test]
     fn position_unclamped_when_duration_unknown() {
-        assert_eq!(current_position_ms(10_000, 0, 1_000_000, 1_030_000, true), 40_000);
+        assert_eq!(
+            current_position_ms(10_000, 0, 1_000_000, 1_030_000, true),
+            40_000
+        );
     }
 
     #[test]
     fn position_unchanged_without_valid_update_time() {
-        assert_eq!(current_position_ms(10_000, 200_000, 0, 1_030_000, true), 10_000);
-        assert_eq!(current_position_ms(10_000, 200_000, 2_000_000, 1_030_000, true), 10_000);
+        assert_eq!(
+            current_position_ms(10_000, 200_000, 0, 1_030_000, true),
+            10_000
+        );
+        assert_eq!(
+            current_position_ms(10_000, 200_000, 2_000_000, 1_030_000, true),
+            10_000
+        );
     }
 
     #[test]
@@ -190,14 +208,26 @@ mod tests {
         assert_eq!(friendly_source_name("MSEdge"), "Microsoft Edge");
         assert_eq!(friendly_source_name("308046B0AF4A39CB"), "Firefox");
         assert_eq!(friendly_source_name("Spotify.exe"), "Spotify");
-        assert_eq!(friendly_source_name("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"), "Spotify");
-        assert_eq!(friendly_source_name("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"), "Media Player");
+        assert_eq!(
+            friendly_source_name("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"),
+            "Spotify"
+        );
+        assert_eq!(
+            friendly_source_name("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"),
+            "Media Player"
+        );
     }
 
     #[test]
     fn friendly_source_name_unknown_apps() {
-        assert_eq!(friendly_source_name("C:\\Program Files\\Foo\\FooPlayer.exe"), "FooPlayer");
-        assert_eq!(friendly_source_name("Vendor.CoolPlayer_abc123!App"), "Vendor.CoolPlayer_abc123");
+        assert_eq!(
+            friendly_source_name("C:\\Program Files\\Foo\\FooPlayer.exe"),
+            "FooPlayer"
+        );
+        assert_eq!(
+            friendly_source_name("Vendor.CoolPlayer_abc123!App"),
+            "Vendor.CoolPlayer_abc123"
+        );
         assert_eq!(friendly_source_name(""), "");
     }
 
