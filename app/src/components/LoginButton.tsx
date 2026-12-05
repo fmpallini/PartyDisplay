@@ -6,12 +6,7 @@ interface Props {
 }
 
 export default function LoginButton({ authenticated, loading, onLogin, onLogout }: Props) {
-  if (loading) return <button disabled style={btnStyle('#444', '#888')}>Connecting…</button>
-  if (authenticated) return <button onClick={onLogout} style={btnStyle('#c0392b', '#fff')}>Disconnect Spotify</button>
-  return <button onClick={onLogin} style={btnStyle('#1db954', '#000')}>Connect Spotify</button>
-}
-
-function btnStyle(bg: string, color: string): React.CSSProperties {
-  return { background: bg, color, border: 'none', padding: '3px 10px', borderRadius: 20,
-           fontWeight: 'bold', cursor: 'pointer', fontSize: 11 }
+  if (loading) return <button disabled className="pd-btn">Connecting…</button>
+  if (authenticated) return <button onClick={onLogout} className="pd-btn">Disconnect Spotify</button>
+  return <button onClick={onLogin} className="pd-btn primary">Connect Spotify</button>
 }

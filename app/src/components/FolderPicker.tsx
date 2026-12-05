@@ -1,4 +1,5 @@
 import { open } from '@tauri-apps/plugin-dialog'
+import { Icon, THEME } from './ui'
 
 interface Props {
   folder:       string | null
@@ -20,36 +21,27 @@ export function FolderPicker({ folder, photoCount, onPick, itemLabel = 'photo', 
     : null
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <button onClick={handleClick} style={btnStyle}>
-          {folder ? 'Change folder' : 'Select folder'}
-        </button>
-        {folder && (
-          <span style={{ color: '#1db954', fontWeight: 600, fontSize: 12 }}>
-            {photoCount} {itemLabel}{photoCount !== 1 ? 's' : ''}
-          </span>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ width: 36, height: 36, borderRadius: 10, background: THEME.raised, color: THEME.muted, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <Icon name="folder" />
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {folder ? (
+          <>
+            <div title={folder} style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              …/{shortPath}
+            </div>
+            <div style={{ color: THEME.accent, fontSize: 12, marginTop: 2 }}>
+              {photoCount} {itemLabel}{photoCount !== 1 ? 's' : ''}
+            </div>
+          </>
+        ) : (
+          <div style={{ color: THEME.muted }}>No folder selected</div>
         )}
       </div>
-      {folder ? (
-        <div title={folder} style={{ fontSize: 11, color: '#555', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          …/{shortPath}
-        </div>
-      ) : (
-        <div style={{ fontSize: 11, color: '#444' }}>No folder selected</div>
-      )}
+      <button onClick={handleClick} className={`pd-btn${folder ? '' : ' primary'}`}>
+        {folder ? 'Change folder' : 'Select folder'}
+      </button>
     </div>
   )
-}
-
-const btnStyle: React.CSSProperties = {
-  background: '#242424',
-  border: '1px solid #333',
-  color: '#e8e8e8',
-  borderRadius: 5,
-  padding: '5px 12px',
-  cursor: 'pointer',
-  fontFamily: 'inherit',
-  fontSize: 12,
-  fontWeight: 500,
 }

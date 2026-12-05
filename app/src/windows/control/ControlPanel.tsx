@@ -14,7 +14,10 @@ import { HelpPanel } from '../../components/HelpPanel'
 import { DlnaBrowser } from '../../components/DlnaBrowser'
 import type { SlideshowConfig } from '../../components/SlideshowConfigPanel'
 import type { DisplaySettings } from '../../components/DisplaySettingsPanel'
-import type { VisualizerPresetOrder } from '../../components/DisplaySettingsPanel'
+import type { VisualizerPresetOrder, DisplaySettingsSection } from '../../components/DisplaySettingsPanel'
+import { ErrorBanner, Hint, Icon, Kbd, SectionLabel, Segmented, Switch, THEME } from '../../components/ui'
+import type { IconName } from '../../components/ui'
+import type { TrackInfo } from '../../lib/player-types'
 import { useAuth } from '../../hooks/useAuth'
 import { ClientIdSetup } from '../../components/ClientIdSetup'
 import { useSpotifyPlayer } from '../../hooks/useSpotifyPlayer'
@@ -26,65 +29,84 @@ import { usePhotoLibrary } from '../../hooks/usePhotoLibrary'
 import { useHotkeys } from '../../hooks/useHotkeys'
 import { advancePhoto, clearPhotos } from '../../hooks/useDisplaySync'
 
-// ── Layout helpers ────────────────────────────────────────────────────────────
+// ── Layout constants ──────────────────────────────────────────────────────────
 
-function Card({ label, right, noPad, children }: {
-  label:     string
-  right?:    React.ReactNode
-  noPad?:    boolean
-  children:  React.ReactNode
-}) {
+type Source = 'spotify' | 'local' | 'dlna' | 'external'
+
+const TABS = ['music', 'photos', 'visuals', 'overlays', 'remote'] as const
+type Tab = typeof TABS[number]
+const TAB_META: Record<Tab, { label: string; icon: IconName }> = {
+  music:    { label: 'Music',    icon: 'music'  },
+  photos:   { label: 'Photos',   icon: 'image'  },
+  visuals:  { label: 'Visuals',  icon: 'pulse'  },
+  overlays: { label: 'Overlays', icon: 'layers' },
+  remote:   { label: 'Remote',   icon: 'phone'  },
+}
+
+// External first: it is the default and works with any player.
+const SOURCE_OPTIONS = [
+  { value: 'external', label: 'External'    },
+  { value: 'spotify',  label: 'Spotify'     },
+  { value: 'local',    label: 'Local files' },
+  { value: 'dlna',     label: 'DLNA'        },
+] as const
+const SOURCE_NAMES: Record<Source, string> = { spotify: 'Spotify', local: 'Local files', dlna: 'DLNA', external: 'External' }
+
+const PHOTO_SOURCE_OPTIONS = [
+  { value: 'local', label: 'Local folder' },
+  { value: 'dlna',  label: 'DLNA server'  },
+] as const
+
+const MODE_OPTIONS   = VISUALIZER_MODE_VALUES.map(m => ({ value: m, label: m.charAt(0).toUpperCase() + m.slice(1) }))
+const SIDE_OPTIONS   = [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }] as const
+const ORDER_OPTIONS  = VISUALIZER_PRESET_ORDER_VALUES.map(o => ({ value: o, label: o === 'alpha' ? 'Alphabetic' : 'Shuffle' }))
+const CHANGE_OPTIONS = VISUALIZER_PRESET_CHANGE_VALUES.map(c => ({ value: c, label: { manual: 'Manual', music: 'On music', timer: 'Timer' }[c] }))
+
+const SLIDESHOW_SECTIONS: readonly DisplaySettingsSection[] = ['slideshow']
+const OVERLAY_SECTIONS:   readonly DisplaySettingsSection[] = ['overlays']
+
+const rowLabel: React.CSSProperties = { flex: 1, color: THEME.muted }
+
+function StatusChip({ on, children }: { on: boolean; children: React.ReactNode }) {
   return (
-    <section style={cardShell}>
-      <div style={cardHeader}>
-        <span style={cardLabel}>{label}</span>
-        {right}
-      </div>
-      <div style={{ padding: noPad ? 0 : '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {children}
-      </div>
-    </section>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600,
+                   color: on ? THEME.accent : THEME.muted, background: on ? THEME.accentSoft : THEME.raised,
+                   padding: '4px 9px', borderRadius: 999 }}>
+      <span style={{ width: 6, height: 6, borderRadius: '50%', background: on ? THEME.accent : THEME.faint }} />
+      {children}
+    </span>
   )
 }
 
-function ErrBanner({ children }: { children: React.ReactNode }) {
+/** One-line player shown while a settings tab is open. */
+function MiniPlayer({ track, paused, sourceName, togglePlay, nextTrack, prevTrack }: {
+  track: TrackInfo | null; paused: boolean; sourceName: string
+  togglePlay: () => void; nextTrack: () => void; prevTrack: () => void
+}) {
   return (
-    <div style={{ background: '#e74c3c18', border: '1px solid #e74c3c33', borderRadius: 6, padding: '6px 10px', color: '#e74c3c', fontSize: 11 }}>
-      {children}
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      {track?.albumArt ? (
+        <img src={track.albumArt} alt="" width={36} height={36} style={{ borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
+      ) : (
+        <div style={{ width: 36, height: 36, borderRadius: 8, background: '#24282E', color: THEME.faint, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <Icon name="music" size={16} />
+        </div>
+      )}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{track?.name ?? 'No track'}</div>
+        <div style={{ fontSize: 11, color: THEME.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {track?.artists ? `${track.artists} · ${sourceName}` : sourceName}
+        </div>
+      </div>
+      <button className="pd-icon-btn" style={{ width: 32, color: THEME.text }} onClick={prevTrack} title="Previous"><Icon name="prev" size={16} /></button>
+      <button onClick={togglePlay} title={paused ? 'Play' : 'Pause'}
+        style={{ width: 36, height: 36, borderRadius: '50%', border: 0, background: THEME.text, color: THEME.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+        <Icon name={paused ? 'play' : 'pause'} size={14} />
+      </button>
+      <button className="pd-icon-btn" style={{ width: 32, color: THEME.text }} onClick={nextTrack} title="Next"><Icon name="next" size={16} /></button>
     </div>
   )
 }
-
-// ── Styles ────────────────────────────────────────────────────────────────────
-
-const cardShell: React.CSSProperties = {
-  background: '#181818', borderRadius: 8, border: '1px solid #242424', overflow: 'hidden',
-}
-const cardHeader: React.CSSProperties = {
-  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-  padding: '7px 14px', borderBottom: '1px solid #1e1e1e',
-}
-const cardLabel: React.CSSProperties = {
-  fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.5, color: '#555',
-}
-const chevronBtn: React.CSSProperties = {
-  background: 'none', border: 'none', color: '#555', cursor: 'pointer',
-  fontSize: 11, padding: '0 2px', lineHeight: 1,
-}
-const pauseBtn = (paused: boolean): React.CSSProperties => ({
-  background: paused ? '#e74c3c18' : '#1db95418',
-  border: `1px solid ${paused ? '#e74c3c44' : '#1db95444'}`,
-  color: paused ? '#e74c3c' : '#1db954',
-  borderRadius: 4, padding: '2px 8px', cursor: 'pointer',
-  fontFamily: 'inherit', fontSize: 10, fontWeight: 700, letterSpacing: 0.5,
-})
-const sourcePill = (active: boolean): React.CSSProperties => ({
-  background:   active ? '#1db95418' : 'none',
-  border:       `1px solid ${active ? '#1db95444' : '#2a2a2a'}`,
-  color:        active ? '#1db954' : '#555',
-  borderRadius: 4, padding: '2px 10px', cursor: 'pointer',
-  fontFamily: 'inherit', fontSize: 10, fontWeight: 700, letterSpacing: 0.5,
-})
 
 const DLNA_PROXY = 'http://127.0.0.1:29341'
 const toDlnaProxy = (url: string) => `${DLNA_PROXY}/${url.replace(/^https?:\/\//, '')}`
@@ -95,13 +117,28 @@ function SpotifySource({ authenticated, loading, hasTrack, onLogin, onLogout }: 
   authenticated: boolean; loading: boolean; hasTrack: boolean
   onLogin: () => void; onLogout: () => void
 }) {
-  if (!authenticated) return <LoginButton authenticated={authenticated} loading={loading} onLogin={onLogin} onLogout={onLogout} />
-  if (!hasTrack) return (
-    <p style={{ margin: 0, color: '#555', fontSize: 11 }}>
-      In your Spotify app, select <strong style={{ color: '#aaa' }}>Party Display</strong> as the playing device.
-    </p>
+  return (
+    <section className="pd-group" aria-label="Spotify">
+      <div className="pd-row">
+        <div style={{ width: 36, height: 36, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      background: authenticated ? THEME.accentSoft : THEME.raised, color: authenticated ? THEME.accent : THEME.muted }}>
+          <Icon name={authenticated ? 'check' : 'music'} strokeWidth={authenticated ? 2.5 : 2} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 600 }}>{authenticated ? 'Connected to Spotify' : 'Spotify not connected'}</div>
+          <div style={{ fontSize: 12, color: THEME.muted, marginTop: 2 }}>
+            {authenticated ? (hasTrack ? 'Playing on Party Display' : 'Ready as a playback device') : 'Sign in to use Party Display as a Spotify device'}
+          </div>
+        </div>
+        <LoginButton authenticated={authenticated} loading={loading} onLogin={onLogin} onLogout={onLogout} />
+      </div>
+      {authenticated && !hasTrack && (
+        <div className="pd-body">
+          <Hint>In your Spotify app, select <strong style={{ color: THEME.text, fontWeight: 600 }}>Party Display</strong> as the playing device.</Hint>
+        </div>
+      )}
+    </section>
   )
-  return null
 }
 
 function LocalFilesSource({ folder, trackCount, recursive, onFolderPick, onRecursiveChange }: {
@@ -109,8 +146,8 @@ function LocalFilesSource({ folder, trackCount, recursive, onFolderPick, onRecur
   onFolderPick: (f: string) => void; onRecursiveChange: (r: boolean) => void
 }) {
   return (
-    <>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
+    <section className="pd-group" aria-label="Local files">
+      <div className="pd-row" style={{ display: 'block' }}>
         <FolderPicker
           folder={folder}
           photoCount={trackCount}
@@ -118,31 +155,44 @@ function LocalFilesSource({ folder, trackCount, recursive, onFolderPick, onRecur
           itemLabel="track"
           dialogTitle="Select audio folder"
         />
-        <label style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer', fontSize: 12, color: '#aaa', paddingBottom: 2 }}>
-          <input
-            type="checkbox"
-            checked={recursive}
-            onChange={e => onRecursiveChange(e.target.checked)}
-            style={{ accentColor: '#1db954' }}
-          /> Subfolders
-        </label>
       </div>
-      {!folder && <p style={{ margin: 0, color: '#555', fontSize: 12 }}>Pick a folder to start playing.</p>}
-      {folder && trackCount === 0 && <p style={{ margin: 0, color: '#555', fontSize: 12 }}>No audio files found in this folder.</p>}
-    </>
+      <label className="pd-row" style={{ cursor: 'pointer' }}>
+        <span style={rowLabel}>Include subfolders</span>
+        <Switch checked={recursive} onChange={e => onRecursiveChange(e.target.checked)} />
+      </label>
+      {!folder && <div className="pd-row" style={{ color: THEME.faint, fontSize: 12 }}>Pick a folder to start playing.</div>}
+      {folder && trackCount === 0 && <div className="pd-row" style={{ color: THEME.faint, fontSize: 12 }}>No audio files found in this folder.</div>}
+    </section>
   )
 }
 
-function ExternalSource() {
+function ExternalSource({ track }: { track: TrackInfo | null }) {
+  const from = track?.source
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <p style={{ margin: 0, color: '#aaa', fontSize: 12 }}>
-        Captures audio from any app playing on this system.
-      </p>
-      <p style={{ margin: 0, color: '#555', fontSize: 11 }}>
-        Party Display will try to get the track info from Windows System Media Transport Controls (mostly modern desktop players support it like modern browsers). Playback hotkeys send system-wide media keys.
-      </p>
-    </div>
+    <section className="pd-group" aria-label="External audio">
+      <div className="pd-row">
+        <div style={{ width: 36, height: 36, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      background: track ? THEME.accentSoft : THEME.raised, color: track ? THEME.accent : THEME.muted }}>
+          <Icon name={track ? 'check' : 'music'} strokeWidth={track ? 2.5 : 2} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 600 }}>{track ? 'Capture working' : 'Waiting for music'}</div>
+          <div style={{ fontSize: 12, color: THEME.muted, marginTop: 2 }}>
+            {track ? (from ? `Playing from ${from}` : 'Track info received') : 'Nothing is playing on this PC yet'}
+          </div>
+        </div>
+      </div>
+      <div className="pd-body">
+        {!track && (
+          <p style={{ margin: 0, color: THEME.text }}>
+            Start music in any player installed on this PC, or open Spotify, YouTube or another music site in your browser. Party Display picks it up automatically.
+          </p>
+        )}
+        <Hint>
+          Track info comes from the Windows media controls, which most players and browsers support. Position and length are reported by the player, so they can be off for a few seconds after a track changes, or missing for some sites. Playback hotkeys send system-wide media keys.
+        </Hint>
+      </div>
+    </section>
   )
 }
 
@@ -164,13 +214,18 @@ export default function ControlPanel() {
   const [config, setConfigState]              = useState<SlideshowConfig>(readSlideshowConfig)
   const [displaySettings, setDisplaySettings] = useState<DisplaySettings>(readDisplaySettings)
   const [slideshowPaused, setSlideshowPaused] = useState(false)
-  const [settingsOpen, setSettingsOpen]       = useState(false)
+  const [tab, setTabState]                    = useState<Tab>(() => safeEnum(localStorage.getItem(KEYS.controlTab), TABS, 'music'))
   const [helpOpen, setHelpOpen]               = useState(false)
   const [presetNames, setPresetNames] = useState<string[]>([])
 
-  const [source, setSource] = useState<'spotify' | 'local' | 'dlna' | 'external'>(
+  const [source, setSource] = useState<Source>(
     () => safeEnum(localStorage.getItem(KEYS.audioSource), ['spotify', 'local', 'dlna', 'external'] as const, 'external')
   )
+
+  function setTab(t: Tab) {
+    setTabState(t)
+    localStorage.setItem(KEYS.controlTab, t)
+  }
   const [localFolder,    setLocalFolderState] = useState<string | null>(
     () => localStorage.getItem(KEYS.localAudioFolder)
   )
@@ -221,6 +276,8 @@ export default function ControlPanel() {
                       : source === 'dlna'     ? dlnaPlayer
                       : source === 'external' ? externalPlayer
                       : localPlayer
+  // External: name the app being captured (e.g. "Google Chrome") once it is known
+  const sourceName    = player.track?.source || SOURCE_NAMES[source]
   const library = usePhotoLibrary({ order: config.order, recursive: config.subfolders })
 
   // Load preset names from the presets folder
@@ -304,12 +361,12 @@ export default function ControlPanel() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dlnaBrowserPhotos.items, photoSource])
 
-  // When the user switches from DLNA back to local photos, re-watch the
-  // current folder so the watcher re-emits the photo-list.
+  // Watch the local photo folder whenever local is the photo source: restores the
+  // saved folder at startup, and reloads it when switching back from DLNA.
   useEffect(() => {
-    if (photoSource === 'local' && library.folder) {
-      library.setFolder(library.folder)
-    }
+    if (photoSource !== 'local') return
+    const folder = library.folder ?? localStorage.getItem(KEYS.lastPhotoFolder)
+    if (folder) library.setFolder(folder).catch(console.error)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [photoSource])
 
@@ -362,13 +419,7 @@ export default function ControlPanel() {
   }, [library.photos])
 
   useEffect(() => {
-    const lastFolder = localStorage.getItem(KEYS.lastPhotoFolder)
-    if (lastFolder) library.setFolder(lastFolder)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useEffect(() => {
-    if (library.folder) library.setFolder(library.folder)
+    if (library.folder) library.setFolder(library.folder).catch(console.error)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.subfolders])
 
@@ -639,74 +690,40 @@ export default function ControlPanel() {
     return <ClientIdSetup onSave={handleClientIdSave} onBack={() => setShowClientIdSetup(false)} />
   }
 
+  const setVisualizerMode = (m: DisplaySettings['visualizerMode']) => setDisplaySettings(s => ({ ...s, visualizerMode: m }))
+
   return (
-    <div style={{
-      fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, sans-serif',
-      fontSize: 13, background: '#0f0f0f', color: '#e8e8e8',
+    <div className="pd-root" style={{
       height: '100vh', display: 'flex', flexDirection: 'column',
       overflow: 'hidden', minWidth: 380,
     }}>
 
-      {/* ── Sticky header ─────────────────────────────────────────────── */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '0 16px', height: 46, flexShrink: 0,
-        borderBottom: '1px solid #1a1a1a', background: '#0f0f0f',
-      }}>
-        <span style={{ color: '#1db954', fontWeight: 700, fontSize: 14, letterSpacing: -0.2 }}>
-          Party Display
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => setHelpOpen(true)}
-            style={{ background: 'none', border: '1px solid #2a2a2a', color: '#555', cursor: 'pointer',
-                     borderRadius: '50%', width: 22, height: 22, display: 'flex', alignItems: 'center',
-                     justifyContent: 'center', fontSize: 12, fontWeight: 700, fontFamily: 'inherit' }}
-            title="Help"
-          >?</button>
+      {/* ── Header ────────────────────────────────────────────────────── */}
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 10px 10px 16px', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ width: 24, height: 24, borderRadius: 7, background: THEME.accent, color: '#06140B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="pulse" size={14} strokeWidth={2.5} />
+          </div>
+          <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: -0.1 }}>Party Display</span>
         </div>
-      </div>
+        <button className="pd-icon-btn" onClick={() => setHelpOpen(true)} title="Help" aria-label="Help and hotkeys">
+          <Icon name="help" />
+        </button>
+      </header>
 
-      {/* ── Scrollable body ───────────────────────────────────────────── */}
-      {/* Outer div ONLY scrolls — no flex here, otherwise flex-shrink
-          compresses sibling cards instead of letting the container overflow */}
-      <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
-        {/* Inner div handles the vertical flex layout */}
-        <div style={{
-          display: 'flex', flexDirection: 'column', gap: 8,
-          padding: '10px 12px 28px', minHeight: 'min-content',
-        }}>
-
-        {/* Error banners */}
-        {hasErrors && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {authError          && <ErrBanner>Auth: {authError}</ErrBanner>}
-            {spotifyPlayer.error && <ErrBanner>Spotify: {spotifyPlayer.error}</ErrBanner>}
-            {localPlayer.error   && <ErrBanner>Local: {localPlayer.error}</ErrBanner>}
-            {dlnaPlayer.error    && <ErrBanner>DLNA: {dlnaPlayer.error}</ErrBanner>}
-            {captureError        && <ErrBanner>Capture: {captureError}</ErrBanner>}
-          </div>
-        )}
-
-        {/* ── Music card ──────────────────────────────────────────────── */}
-        <Card label="Music">
-          {/* Source picker */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-            <span style={{ color: '#666', fontSize: 12 }}>Source</span>
-            <button style={sourcePill(source === 'spotify')}  onClick={() => setSource('spotify')}>Spotify</button>
-            <button style={sourcePill(source === 'local')}    onClick={() => setSource('local')}>Local Files</button>
-            <button style={sourcePill(source === 'dlna')}     onClick={() => setSource('dlna')}>DLNA</button>
-            <button style={sourcePill(source === 'external')} onClick={() => setSource('external')}>External</button>
-          </div>
-
-          {source === 'spotify'  && <SpotifySource authenticated={authenticated} loading={loading} hasTrack={!!spotifyPlayer.track} onLogin={handleLogin} onLogout={logout} />}
-          {source === 'local'    && <LocalFilesSource folder={localFolder} trackCount={localPlaylist.length} recursive={localRecursive} onFolderPick={setLocalFolder} onRecursiveChange={setLocalRecursive} />}
-          {source === 'dlna'     && <DlnaBrowser browser={dlnaBrowserMusic} mimePrefix="audio/" itemCountText={n => `${n} audio track(s) ready`} containerIcon="📁 " />}
-          {source === 'external' && <ExternalSource />}
-
-          {/* ── Zone 2: Playback — always visible ─────────────────────── */}
-          <div style={{ borderTop: '1px solid #1e1e1e', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <NowPlaying track={player.track} />
+      {/* ── Player: full on the Music tab, one line elsewhere ─────────── */}
+      <section aria-label="Now playing" style={{
+        margin: '0 12px', flexShrink: 0, background: THEME.surface,
+        borderRadius: tab === 'music' ? 16 : 14,
+        padding: tab === 'music' ? 14 : '8px 8px 8px 10px',
+        display: 'flex', flexDirection: 'column', gap: 12,
+      }}>
+        {tab === 'music' ? (
+          <>
+            <NowPlaying
+              track={player.track}
+              badge={<span style={{ fontSize: 11, fontWeight: 600, color: THEME.muted, border: `1px solid ${THEME.line}`, borderRadius: 999, padding: '3px 9px', flexShrink: 0 }}>{sourceName}</span>}
+            />
             <PlayerControls
               track={player.track}
               paused={player.paused}
@@ -718,210 +735,236 @@ export default function ControlPanel() {
               seek={player.seek}
               toggleShuffle={player.toggleShuffle}
               hideShuffle={source === 'external'}
+              volume={source !== 'external' ? player.volume : undefined}
+              onVolume={source !== 'external' ? player.setVolume : undefined}
             />
-            {source !== 'external' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input
-                type="range" min={0} max={1} step={0.02}
-                value={player.volume}
-                onChange={e => player.setVolume(Number(e.target.value))}
-                style={{ width: 140, accentColor: '#1db954', cursor: 'pointer', flexShrink: 0 }}
-              />
-              <span style={{ color: '#555', fontSize: 11, minWidth: 28 }}>
-                {Math.round(player.volume * 100)}%
-              </span>
-            </div>
-            )}
-          </div>
-        </Card>
-
-        {/* ── Slideshow card ──────────────────────────────────────────── */}
-        <Card
-          label="Slideshow"
-          right={
-            <button style={pauseBtn(slideshowPaused)} onClick={togglePause} title="Space">
-              {slideshowPaused ? 'PAUSED' : 'RUNNING'}
-            </button>
-          }
-        >
-          {/* Source toggle — always first */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ color: '#666', fontSize: 12 }}>Source</span>
-            <button style={sourcePill(photoSource === 'local')} onClick={() => setPhotoSource('local')}>
-              Local Folder
-            </button>
-            <button style={sourcePill(photoSource === 'dlna')} onClick={() => setPhotoSource('dlna')}>
-              DLNA Server
-            </button>
-          </div>
-
-          {photoSource === 'local' ? (
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
-              <FolderPicker
-                folder={library.folder}
-                photoCount={library.photos.length}
-                onPick={library.setFolder}
-              />
-              <label style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer', fontSize: 12, color: '#aaa', paddingBottom: 2 }}>
-                <input
-                  type="checkbox"
-                  checked={config.subfolders}
-                  onChange={e => setConfig({ ...config, subfolders: e.target.checked })}
-                  style={{ accentColor: '#1db954' }}
-                /> Subfolders
-              </label>
-            </div>
-          ) : (
-            <DlnaBrowser browser={dlnaBrowserPhotos} mimePrefix="image/" itemCountText={n => `${n} photo(s) loaded`} />
-          )}
-
-          <SlideshowConfigPanel
-            config={config}
-            onChange={setConfig}
-            hasPhotos={library.photos.length > 0}
-            showSubfolders={false}
+          </>
+        ) : (
+          <MiniPlayer
+            track={player.track} paused={player.paused} sourceName={sourceName}
+            togglePlay={player.togglePlay} nextTrack={player.nextTrack} prevTrack={player.prevTrack}
           />
-        </Card>
+        )}
+      </section>
 
-        {/* ── Visualizer card ──────────────────────────────────────────── */}
-        <Card label="Visualizer">
-          {/* Mode */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ color: '#666', fontSize: 12 }}>Mode</span>
-            {VISUALIZER_MODE_VALUES.map(m => (
-              <button key={m} style={sourcePill(displaySettings.visualizerMode === m)}
-                onClick={() => setDisplaySettings(s => ({ ...s, visualizerMode: m }))}>
-                {m.charAt(0).toUpperCase() + m.slice(1)}
-              </button>
-            ))}
+      {/* ── Tabs ──────────────────────────────────────────────────────── */}
+      <nav aria-label="Sections" style={{ display: 'flex', margin: '8px 12px 0', borderBottom: `1px solid ${THEME.raised}`, flexShrink: 0 }}>
+        {TABS.map(t => (
+          <button key={t} className={`pd-tab${tab === t ? ' on' : ''}`} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
+            <Icon name={TAB_META[t].icon} />
+            {TAB_META[t].label}
+          </button>
+        ))}
+      </nav>
+
+      {/* ── Scrollable tab content ────────────────────────────────────── */}
+      {/* Outer div ONLY scrolls — no flex here, otherwise flex-shrink
+          compresses sibling cards instead of letting the container overflow */}
+      <div className="pd-scroll" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '14px 12px 20px', minHeight: 'min-content' }}>
+
+        {hasErrors && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {authError           && <ErrorBanner>Auth: {authError}</ErrorBanner>}
+            {spotifyPlayer.error && <ErrorBanner>Spotify: {spotifyPlayer.error}</ErrorBanner>}
+            {localPlayer.error   && <ErrorBanner>Local: {localPlayer.error}</ErrorBanner>}
+            {dlnaPlayer.error    && <ErrorBanner>DLNA: {dlnaPlayer.error}</ErrorBanner>}
+            {captureError        && <ErrorBanner>Capture: {captureError}</ErrorBanner>}
           </div>
+        )}
 
-          {/* Split side */}
-          {displaySettings.visualizerMode === 'split' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ color: '#666', fontSize: 12 }}>Side</span>
-              {(['left', 'right'] as const).map(side => (
-                <button key={side} style={sourcePill(displaySettings.visualizerSplitSide === side)}
-                  onClick={() => setDisplaySettings(s => ({ ...s, visualizerSplitSide: side }))}>
-                  {side.charAt(0).toUpperCase() + side.slice(1)}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Order */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ color: '#666', fontSize: 12 }}>Order</span>
-            {VISUALIZER_PRESET_ORDER_VALUES.map(o => (
-              <button key={o} style={sourcePill(displaySettings.visualizerPresetOrder === o)}
-                onClick={() => setDisplaySettings(s => ({ ...s, visualizerPresetOrder: o }))}>
-                {o === 'alpha' ? 'Alphabetic' : 'Shuffle'}
-              </button>
-            ))}
-          </div>
-
-          {/* Change trigger */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span style={{ color: '#666', fontSize: 12 }}>Change</span>
-            {VISUALIZER_PRESET_CHANGE_VALUES.map(c => (
-              <button key={c} style={sourcePill(displaySettings.visualizerPresetChange === c)}
-                onClick={() => setDisplaySettings(s => ({ ...s, visualizerPresetChange: c }))}>
-                {{ manual: 'Manual', music: 'On music', timer: 'Timer' }[c]}
-              </button>
-            ))}
-            {displaySettings.visualizerPresetChange === 'timer' && (
-              <label style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ccc', fontSize: 12 }}>
-                <input
-                  type="number" min={1} max={60}
-                  value={displaySettings.visualizerPresetTimerMin}
-                  onChange={e => setDisplaySettings(s => ({ ...s, visualizerPresetTimerMin: Math.min(60, Math.max(1, Number(e.target.value) || 1)) }))}
-                  style={{ width: 40, background: '#242424', border: '1px solid #333', color: '#e8e8e8', borderRadius: 4, padding: '2px 4px', fontFamily: 'inherit', fontSize: 12 }}
-                /> min
-              </label>
+        {/* ── Music ─────────────────────────────────────────────────── */}
+        {tab === 'music' && (
+          <>
+            <SectionLabel>Source</SectionLabel>
+            <Segmented label="Music source" value={source} options={SOURCE_OPTIONS} onChange={setSource} />
+            {source === 'spotify'  && <SpotifySource authenticated={authenticated} loading={loading} hasTrack={!!spotifyPlayer.track} onLogin={handleLogin} onLogout={logout} />}
+            {source === 'local'    && <LocalFilesSource folder={localFolder} trackCount={localPlaylist.length} recursive={localRecursive} onFolderPick={setLocalFolder} onRecursiveChange={setLocalRecursive} />}
+            {source === 'dlna'     && (
+              <section className="pd-group" aria-label="DLNA music">
+                <div className="pd-body">
+                  <DlnaBrowser browser={dlnaBrowserMusic} mimePrefix="audio/" itemCountText={n => `${n} audio track(s) ready`} />
+                </div>
+              </section>
             )}
-          </div>
+            {source === 'external' && <ExternalSource track={externalPlayer.track} />}
+          </>
+        )}
 
-          {/* Preset navigator */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, borderTop: '1px solid #1e1e1e', paddingTop: 8 }}>
-            <span style={{ color: '#666', fontSize: 11, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {presetNames[displaySettings.visualizerPresetIndex] ?? '—'}
-            </span>
-            <button onClick={prevPreset} title="PgDn"
-              style={{ background: '#242424', border: '1px solid #333', color: '#aaa', borderRadius: 4, padding: '2px 8px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12 }}>
-              ‹
-            </button>
-            <button onClick={nextPreset} title="PgUp"
-              style={{ background: '#242424', border: '1px solid #333', color: '#aaa', borderRadius: 4, padding: '2px 8px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12 }}>
-              ›
-            </button>
-          </div>
-        </Card>
-
-        {/* ── Display window card ─────────────────────────────────────── */}
-        <Card label="Display Window">
-          <DisplayWindowControls />
-        </Card>
-
-        {/* ── Display settings card (collapsible) ─────────────────────── */}
-        <Card
-          label="Display Settings"
-          right={
-            <button style={chevronBtn} onClick={() => setSettingsOpen(o => !o)}>
-              {settingsOpen ? '▲' : '▼'}
-            </button>
-          }
-        >
-          {settingsOpen && (
-            <DisplaySettingsPanel settings={displaySettings} onChange={setDisplaySettings} />
-          )}
-          {!settingsOpen && (
-            <p style={{ margin: 0, fontSize: 11, color: '#444' }}>
-              Toasts · Transitions · Battery · Track · Clock · Lyrics
-            </p>
-          )}
-        </Card>
-
-        {/* ── Remote Control card ────────────────────────────────────── */}
-        <Card
-          label="Remote Control"
-          right={
-            <input
-              type="checkbox"
-              checked={remoteEnabled}
-              disabled={remoteStarting}
-              onChange={e => handleRemoteToggle(e.target.checked)}
-              style={{ cursor: remoteStarting ? 'wait' : 'pointer' }}
-            />
-          }
-        >
-          {!remoteEnabled && !remoteError && (
-            <p style={{ margin: 0, fontSize: 11, color: '#666' }}>
-              {remoteStarting ? 'Starting…' : 'Control Party Display from your phone'}
-            </p>
-          )}
-          {remoteError && <ErrBanner>{remoteError}</ErrBanner>}
-          {remoteInfo && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <span style={{ fontFamily: 'monospace', fontSize: 12, color: '#e8e8e8' }}>
-                  http://{remoteInfo.ip}:{remoteInfo.port}
-                </span>
-                <button
-                  style={{ background: '#242424', border: '1px solid #333', color: '#aaa', borderRadius: 4, padding: '2px 8px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 11 }}
-                  onClick={() => navigator.clipboard.writeText(`http://${remoteInfo.ip}:${remoteInfo.port}`)}
-                >
-                  Copy
+        {/* ── Photos ────────────────────────────────────────────────── */}
+        {tab === 'photos' && (
+          <>
+            <SectionLabel right={
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <StatusChip on={!slideshowPaused}>{slideshowPaused ? 'Paused' : 'Running'}</StatusChip>
+                <button className="pd-btn" style={{ height: 28 }} onClick={togglePause} title="Space">
+                  <Icon name={slideshowPaused ? 'play' : 'pause'} size={12} />
+                  {slideshowPaused ? 'Resume' : 'Pause'}
                 </button>
               </div>
-              {qrDataUrl && (
-                <img src={qrDataUrl} width={150} height={150} alt="QR code for remote control" />
+            }>Slideshow</SectionLabel>
+
+            <Segmented label="Photo source" value={photoSource} options={PHOTO_SOURCE_OPTIONS} onChange={setPhotoSource} />
+
+            {photoSource === 'local' ? (
+              <section className="pd-group" aria-label="Photo folder">
+                <div className="pd-row" style={{ display: 'block' }}>
+                  <FolderPicker folder={library.folder} photoCount={library.photos.length} onPick={library.setFolder} />
+                </div>
+                <label className="pd-row" style={{ cursor: 'pointer' }}>
+                  <span style={rowLabel}>Include subfolders</span>
+                  <Switch checked={config.subfolders} onChange={e => setConfig({ ...config, subfolders: e.target.checked })} />
+                </label>
+              </section>
+            ) : (
+              <section className="pd-group" aria-label="DLNA photos">
+                <div className="pd-body">
+                  <DlnaBrowser browser={dlnaBrowserPhotos} mimePrefix="image/" itemCountText={n => `${n} photo(s) loaded`} />
+                </div>
+              </section>
+            )}
+
+            <SectionLabel>Playback</SectionLabel>
+            <section className="pd-group" aria-label="Slideshow playback">
+              <SlideshowConfigPanel config={config} onChange={setConfig} hasPhotos={library.photos.length > 0} showSubfolders={false} />
+            </section>
+
+            <SectionLabel>Look</SectionLabel>
+            <DisplaySettingsPanel settings={displaySettings} onChange={setDisplaySettings} sections={SLIDESHOW_SECTIONS} />
+          </>
+        )}
+
+        {/* ── Visuals ───────────────────────────────────────────────── */}
+        {tab === 'visuals' && (
+          <>
+            {displaySettings.visualizerMode === 'photos' && (
+              <Hint>The visualizer is hidden. Switch <strong style={{ color: THEME.text, fontWeight: 600 }}>On screen</strong> below to Visualizer or Split to see it.</Hint>
+            )}
+
+            <SectionLabel>Now showing</SectionLabel>
+            <section className="pd-group" aria-label="Current preset">
+              <div className="pd-row" style={{ gap: 8 }}>
+                <button className="pd-icon-btn filled" onClick={prevPreset} title="Previous preset (PgDn)" aria-label="Previous preset">
+                  <Icon name="chevronL" />
+                </button>
+                <div style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
+                  <div style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={presetNames[displaySettings.visualizerPresetIndex]}>
+                    {presetNames[displaySettings.visualizerPresetIndex] ?? '—'}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: 4 }}><Kbd>PgDn</Kbd><Kbd>PgUp</Kbd></div>
+                </div>
+                <button className="pd-icon-btn filled" onClick={nextPreset} title="Next preset (PgUp)" aria-label="Next preset">
+                  <Icon name="chevronR" />
+                </button>
+              </div>
+            </section>
+
+            {displaySettings.visualizerMode === 'split' && (
+              <section className="pd-group" aria-label="Split view">
+                <div className="pd-row">
+                  <span style={rowLabel}>Visualizer side</span>
+                  <div style={{ width: 150 }}>
+                    <Segmented label="Visualizer side" raised value={displaySettings.visualizerSplitSide} options={SIDE_OPTIONS}
+                      onChange={side => setDisplaySettings(s => ({ ...s, visualizerSplitSide: side }))} />
+                  </div>
+                </div>
+              </section>
+            )}
+
+            <SectionLabel>Auto-change</SectionLabel>
+            <section className="pd-group" aria-label="Auto-change presets">
+              <div className="pd-body">
+                <span style={{ color: THEME.muted }}>Next preset</span>
+                <Segmented label="When presets change" raised value={displaySettings.visualizerPresetChange} options={CHANGE_OPTIONS}
+                  onChange={c => setDisplaySettings(s => ({ ...s, visualizerPresetChange: c }))} />
+              </div>
+              {displaySettings.visualizerPresetChange === 'timer' && (
+                <div className="pd-row">
+                  <label htmlFor="pd-preset-timer" style={rowLabel}>Every</label>
+                  <input
+                    id="pd-preset-timer"
+                    type="number" min={1} max={60}
+                    value={displaySettings.visualizerPresetTimerMin}
+                    onChange={e => setDisplaySettings(s => ({ ...s, visualizerPresetTimerMin: Math.min(60, Math.max(1, Number(e.target.value) || 1)) }))}
+                    className="pd-input"
+                  />
+                  <span style={{ color: THEME.muted, fontSize: 12 }}>min</span>
+                </div>
               )}
-            </div>
-          )}
-        </Card>
+              <div className="pd-row">
+                <span style={rowLabel}>Order</span>
+                <div style={{ width: 190 }}>
+                  <Segmented label="Preset order" raised value={displaySettings.visualizerPresetOrder} options={ORDER_OPTIONS}
+                    onChange={(o: VisualizerPresetOrder) => setDisplaySettings(s => ({ ...s, visualizerPresetOrder: o }))} />
+                </div>
+              </div>
+            </section>
+          </>
+        )}
+
+        {/* ── Overlays ──────────────────────────────────────────────── */}
+        {tab === 'overlays' && (
+          <DisplaySettingsPanel settings={displaySettings} onChange={setDisplaySettings} sections={OVERLAY_SECTIONS} />
+        )}
+
+        {/* ── Remote ────────────────────────────────────────────────── */}
+        {tab === 'remote' && (
+          <>
+            <section className="pd-group" aria-label="Phone remote">
+              <label className="pd-row" style={{ cursor: remoteStarting ? 'wait' : 'pointer' }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: THEME.raised, color: THEME.muted, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Icon name="phone" />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 600 }}>Phone remote</div>
+                  <div style={{ fontSize: 12, color: THEME.muted, marginTop: 2 }}>
+                    {remoteStarting ? 'Starting…' : remoteInfo ? 'Scan the code or open the address on your phone' : 'Control Party Display from your phone'}
+                  </div>
+                </div>
+                <Switch
+                  aria-label="Phone remote"
+                  checked={remoteEnabled}
+                  disabled={remoteStarting}
+                  onChange={e => handleRemoteToggle(e.target.checked)}
+                />
+              </label>
+              {remoteInfo && (
+                <div className="pd-body" style={{ alignItems: 'center', gap: 14, paddingTop: 16, paddingBottom: 16 }}>
+                  {qrDataUrl && (
+                    <div style={{ background: '#fff', borderRadius: 12, padding: 8 }}>
+                      <img src={qrDataUrl} width={150} height={150} alt="QR code for remote control" style={{ display: 'block' }} />
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <span style={{ fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 12 }}>
+                      http://{remoteInfo.ip}:{remoteInfo.port}
+                    </span>
+                    <button className="pd-btn" style={{ height: 28 }} onClick={() => navigator.clipboard.writeText(`http://${remoteInfo.ip}:${remoteInfo.port}`)}>
+                      <Icon name="copy" size={13} />Copy
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+            {remoteError && <ErrorBanner>{remoteError}</ErrorBanner>}
+          </>
+        )}
 
         </div>{/* end inner flex column */}
       </div>{/* end scroll container */}
+
+      {/* ── Display dock: what's on the TV, always in reach ───────────── */}
+      <footer style={{ flexShrink: 0, borderTop: `1px solid ${THEME.raised}`, background: '#121417', padding: '12px 14px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ width: 76, fontSize: 11, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: THEME.faint }} title="M cycles modes">
+            On screen
+          </span>
+          <div style={{ flex: 1 }}>
+            <Segmented label="What the display shows" value={displaySettings.visualizerMode} options={MODE_OPTIONS} onChange={setVisualizerMode} />
+          </div>
+        </div>
+        <DisplayWindowControls />
+      </footer>
 
       {helpOpen && <HelpPanel onClose={() => setHelpOpen(false)} />}
     </div>

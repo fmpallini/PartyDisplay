@@ -3,7 +3,7 @@ members = [".", "party-display-core"]
 resolver = "2"
 
 [workspace.package]
-version = "0.9.13"
+version = "1.0.0"
 
 [package]
 name = "party-display"

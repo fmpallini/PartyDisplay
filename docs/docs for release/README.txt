@@ -1,4 +1,4 @@
-Party Display v0.9.13 — Windows 64-bit Portable
+Party Display v1.0.0 — Windows 64-bit Portable
 ===============================================
 
   GitHub:  https://github.com/fmpallini/PartyDisplay
@@ -26,15 +26,17 @@ HOW TO RUN
 
  1. Double-click party-display.exe — no installation needed.
 
- 2. The control panel opens with "External" audio source selected.
-    Any audio playing on your PC will drive the visualizer and show
-    song info automatically.
+ 2. The control panel opens on the Music tab with the "External" audio
+    source selected. Any audio playing on your PC will drive the
+    visualizer and show song info automatically. Use the tabs (Music,
+    Photos, Visuals, Overlays, Remote) to reach the other settings.
 
  3. Click "Open Display" to show the visualizer on a second monitor,
     projector, or TV.
 
- 4. Optionally pick a photo folder — the app will automatically switch
-    to photo mode when photos are loaded.
+ 4. Optionally pick a photo folder on the Photos tab — the app will
+    automatically switch to photo mode when photos are loaded. The
+    folder is restored the next time you launch the app.
 
 
  OPTIONAL — SPOTIFY INTEGRATION
@@ -72,6 +74,7 @@ HOW TO RUN
   - Song info (title, artist, album art) and lyrics fetched automatically when the
     active player registers with the Windows System Media Transport Controls (SMTC)
   - "Active player" = the media session Windows considers current (last interacted with)
+  - The control panel names the app being captured (e.g. "Playing from Google Chrome")
 
   Supported players (register with SMTC automatically):
     Spotify desktop, Chrome, Edge, Firefox, Windows Media Player,
@@ -265,7 +268,8 @@ HOW TO RUN
     essentials fine.
 
   Reset everything
-    Open the Help panel (? button in the control panel) and click "Reset".
+    Open the Help panel (help icon at the top right of the control panel, or F1)
+    and click "Reset".
     This clears all saved settings and Spotify tokens and closes the app.
     Relaunch the app manually afterwards.
 

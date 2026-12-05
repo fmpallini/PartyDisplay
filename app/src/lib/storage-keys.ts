@@ -7,6 +7,9 @@ export const KEYS = {
 
   // Photo source
   photoSource:         'pd_photo_source',
+
+  // Control window
+  controlTab:          'pd_control_tab',
   lastPhotoFolder:     'pd_last_folder',
   lastPhotoPosition:   'pd_last_photo',
 

@@ -85,6 +85,65 @@ pub fn normalize_browser_track(title: &str, artist: &str) -> (String, String) {
     (strip_title_noise(&raw_name), final_artist)
 }
 
+/// SMTC reports the position as of the player's last timeline update, not now.
+/// Many players (browsers especially) only update it on play/pause/seek, so a
+/// playing track's real position is the reported one plus the time elapsed since.
+/// Clamped to the duration when known; returned unchanged when the update time is
+/// missing or in the future.
+pub fn current_position_ms(
+    reported_ms: u64,
+    duration_ms: u64,
+    last_updated_unix_ms: i64,
+    now_unix_ms: i64,
+    playing: bool,
+) -> u64 {
+    if !playing || last_updated_unix_ms <= 0 || now_unix_ms < last_updated_unix_ms {
+        return reported_ms;
+    }
+    let position = reported_ms.saturating_add((now_unix_ms - last_updated_unix_ms) as u64);
+    if duration_ms > 0 {
+        position.min(duration_ms)
+    } else {
+        position
+    }
+}
+
+/// A readable name for the app behind an SMTC session, from its AppUserModelId
+/// (e.g. "chrome", "MSEdge", "Spotify.exe", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify").
+pub fn friendly_source_name(app_id: &str) -> String {
+    const KNOWN: &[(&str, &str)] = &[
+        ("msedge", "Microsoft Edge"),
+        ("chrome", "Google Chrome"),
+        ("firefox", "Firefox"),
+        ("308046b0af4a39cb", "Firefox"), // Firefox's AUMID is a hash of its install path
+        ("brave", "Brave"),
+        ("opera", "Opera"),
+        ("vivaldi", "Vivaldi"),
+        ("spotify", "Spotify"),
+        ("zunemusic", "Media Player"),
+        ("vlc", "VLC"),
+        ("foobar2000", "foobar2000"),
+        ("musicbee", "MusicBee"),
+        ("aimp", "AIMP"),
+        ("itunes", "iTunes"),
+        ("applemusic", "Apple Music"),
+        ("tidal", "TIDAL"),
+        ("deezer", "Deezer"),
+    ];
+    let lower = app_id.to_lowercase();
+    if let Some((_, name)) = KNOWN.iter().find(|(key, _)| lower.contains(key)) {
+        return (*name).to_string();
+    }
+    // Unknown: last path segment, drop a packaged-app "!Entry" suffix and ".exe".
+    let base = app_id.rsplit(['\\', '/']).next().unwrap_or(app_id);
+    let base = base.split('!').next().unwrap_or(base);
+    let base = base
+        .strip_suffix(".exe")
+        .or_else(|| base.strip_suffix(".EXE"))
+        .unwrap_or(base);
+    base.to_string()
+}
+
 pub fn detect_mime(bytes: &[u8]) -> Option<&'static str> {
     if bytes.starts_with(b"\xff\xd8\xff") {
         Some("image/jpeg")
@@ -98,6 +157,79 @@ pub fn detect_mime(bytes: &[u8]) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn position_extrapolates_while_playing() {
+        assert_eq!(
+            current_position_ms(10_000, 200_000, 1_000_000, 1_030_000, true),
+            40_000
+        );
+    }
+
+    #[test]
+    fn position_unchanged_when_paused() {
+        assert_eq!(
+            current_position_ms(10_000, 200_000, 1_000_000, 1_030_000, false),
+            10_000
+        );
+    }
+
+    #[test]
+    fn position_clamped_to_duration() {
+        assert_eq!(
+            current_position_ms(190_000, 200_000, 1_000_000, 1_030_000, true),
+            200_000
+        );
+    }
+
+    #[test]
+    fn position_unclamped_when_duration_unknown() {
+        assert_eq!(
+            current_position_ms(10_000, 0, 1_000_000, 1_030_000, true),
+            40_000
+        );
+    }
+
+    #[test]
+    fn position_unchanged_without_valid_update_time() {
+        assert_eq!(
+            current_position_ms(10_000, 200_000, 0, 1_030_000, true),
+            10_000
+        );
+        assert_eq!(
+            current_position_ms(10_000, 200_000, 2_000_000, 1_030_000, true),
+            10_000
+        );
+    }
+
+    #[test]
+    fn friendly_source_name_known_apps() {
+        assert_eq!(friendly_source_name("chrome"), "Google Chrome");
+        assert_eq!(friendly_source_name("MSEdge"), "Microsoft Edge");
+        assert_eq!(friendly_source_name("308046B0AF4A39CB"), "Firefox");
+        assert_eq!(friendly_source_name("Spotify.exe"), "Spotify");
+        assert_eq!(
+            friendly_source_name("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"),
+            "Spotify"
+        );
+        assert_eq!(
+            friendly_source_name("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"),
+            "Media Player"
+        );
+    }
+
+    #[test]
+    fn friendly_source_name_unknown_apps() {
+        assert_eq!(
+            friendly_source_name("C:\\Program Files\\Foo\\FooPlayer.exe"),
+            "FooPlayer"
+        );
+        assert_eq!(
+            friendly_source_name("Vendor.CoolPlayer_abc123!App"),
+            "Vendor.CoolPlayer_abc123"
+        );
+        assert_eq!(friendly_source_name(""), "");
+    }
 
     #[test]
     fn is_self_session_empty_title() {

@@ -83,8 +83,13 @@ export function usePhotoLibrary({ order, recursive }: Options) {
     folderRef.current = folder
     setState(s => ({ ...s, folder }))
     localStorage.setItem(KEYS.lastPhotoFolder, folder)
-    await invoke('watch_folder', { path: folder, recursive })
-    // initial list arrives via photo-list event
+    // Use the returned list rather than an event: at startup the event could fire before
+    // the photo-list listener finished registering, leaving the folder with 0 photos.
+    // Later file-system changes still arrive via photo-list.
+    const paths = await invoke<string[]>('watch_folder', { path: folder, recursive })
+    if (folderRef.current !== folder) return  // a newer folder was picked meanwhile
+    const { photos, initialPhoto } = applyOrder(paths, folder)
+    setState(s => ({ ...s, photos, initialPhoto }))
   }, [recursive])
 
   return { ...state, setFolder }
