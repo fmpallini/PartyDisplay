@@ -142,7 +142,7 @@ vcup2/
 | Requirement | Version | Notes |
 |---|---|---|
 | [Rust](https://rustup.rs) | stable | Install via rustup |
-| [Node.js](https://nodejs.org) | 18+ | npm included |
+| [Node.js](https://nodejs.org) | 24 LTS | npm included |
 | Windows 10/11 | — | WASAPI loopback is Windows-only |
 | [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) | — | Pre-installed on Windows 11; download for Windows 10 |
 
