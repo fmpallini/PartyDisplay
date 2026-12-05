@@ -1,4 +1,4 @@
-Party Display v0.9.12 — Windows 64-bit Portable
+Party Display v0.9.13 — Windows 64-bit Portable
 ===============================================
 
   GitHub:  https://github.com/fmpallini/PartyDisplay
@@ -172,6 +172,10 @@ HOW TO RUN
   M                     Cycle visualizer mode (photos / split / fullscreen)
   Page Up               Next visualizer preset
   Page Down             Previous visualizer preset
+
+ HELP
+  F1                    Show / hide hotkey cheat sheet (display window)
+                        or the Help panel (control panel)
 
  DISPLAY TOGGLES
   F                     Toggle fullscreen

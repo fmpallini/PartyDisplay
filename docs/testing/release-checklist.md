@@ -20,6 +20,7 @@ Run against the built `party-display.exe` release artifact.
 ## 2. Spotify Player
 
 - [ ] Login flow completes: clicking Login opens browser, OAuth redirect returns to app
+- [ ] Running over a previous release's login: the stored Spotify session is still recognized (no re-login needed)
 - [ ] Now Playing shows track title and artist for the active track
 - [ ] Lyrics appear in the lyrics panel and advance in sync with playback
 - [ ] Play/Pause button toggles playback correctly
@@ -66,6 +67,7 @@ Run against the built `party-display.exe` release artifact.
 
 - [ ] Preset list populates from the `presets/` folder
 - [ ] Switching presets changes the active visualization in the display window
+- [ ] Changing the Windows default audio output while music plays: the visualizer resumes reacting within ~2 seconds
 
 ---
 
@@ -91,3 +93,5 @@ Run against the built `party-display.exe` release artifact.
 - [ ] Numpad 4 / 6 (prev/next) change tracks
 - [ ] PageUp / PageDown cycle visualizer presets
 - [ ] F1 in the display window shows / hides the hotkey overlay (Esc and click also close it)
+- [ ] In fullscreen with the overlay open, the first Esc closes only the overlay; double-clicking the overlay closes it without toggling fullscreen
+- [ ] F1 in the control panel opens / closes the Help panel

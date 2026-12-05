@@ -29,7 +29,7 @@ The app is built on **Tauri v2** (Windows), using **WASAPI loopback** (via Rust)
 - **Synchronized lyrics** — fetched from LRCLIB (no API key); overlay mode (3-line karaoke) or split-view mode (full scrolling panel alongside the photo); falls back to static text when sync data is unavailable
 - **Corner widgets** — track overlay (artist + title + progress), clock & weather (Open-Meteo, auto-detected or manual city), battery indicator; all four corners supported with graceful stacking
 - **Song & volume toasts** — brief on-screen notifications on track change and volume adjustment, with configurable duration and scale
-- **Display window** — designed for a second monitor, projector, or TV; features native one-click Miracast/TV casting that automatically routes the window and fullscreens it; position persisted across restarts and validated against connected monitors; screensaver/sleep blocked while open
+- **Display window** — designed for a second monitor, projector, or TV; features native one-click Miracast/TV casting that automatically routes the window and fullscreens it; position persisted across restarts and validated against connected monitors; screensaver/sleep blocked while open; press F1 for an on-screen hotkey cheat sheet
 - **Live settings sync** — all display settings update instantly on the display window without restart; control panel card layout with collapsible sections
 - **Phone remote control** — browser-based remote served over Wi-Fi; control playback, volume, slideshow, presets, and display toggles from any phone on the local network; QR code for quick access
 
