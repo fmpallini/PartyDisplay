@@ -96,7 +96,7 @@ pub(crate) fn build_full_state(s: &RemoteAppState) -> String {
 
 async fn handle_socket(mut socket: WebSocket, state: ServerState) {
     let full_state = build_full_state(&state.app_state.lock().unwrap());
-    if socket.send(Message::Text(full_state)).await.is_err() {
+    if socket.send(Message::Text(full_state.into())).await.is_err() {
         return;
     }
 
@@ -114,7 +114,7 @@ async fn handle_socket(mut socket: WebSocket, state: ServerState) {
             msg = socket.recv() => {
                 match msg {
                     Some(Ok(Message::Text(text))) => {
-                        if let Ok(cmd) = serde_json::from_str::<WsCommand>(&text) {
+                        if let Ok(cmd) = serde_json::from_str::<WsCommand>(text.as_str()) {
                             dispatch_action(&cmd.action, &state);
                         }
                     }
@@ -124,14 +124,14 @@ async fn handle_socket(mut socket: WebSocket, state: ServerState) {
             broadcast_result = rx.recv() => {
                 match broadcast_result {
                     Ok(broadcast_msg) => {
-                        if socket.send(Message::Text(broadcast_msg)).await.is_err() {
+                        if socket.send(Message::Text(broadcast_msg.into())).await.is_err() {
                             break;
                         }
                     }
                     Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
                         // Re-send full state to resync the client after dropped messages.
                         let resync = build_full_state(&state.app_state.lock().unwrap());
-                        if socket.send(Message::Text(resync)).await.is_err() {
+                        if socket.send(Message::Text(resync.into())).await.is_err() {
                             break;
                         }
                     }
@@ -318,16 +318,20 @@ mod tests {
 
     #[test]
     fn build_full_state_reflects_playing_true() {
-        let mut state = RemoteAppState::default();
-        state.playing = true;
+        let state = RemoteAppState {
+            playing: true,
+            ..Default::default()
+        };
         let v: serde_json::Value = serde_json::from_str(&build_full_state(&state)).unwrap();
         assert_eq!(v["playing"], true);
     }
 
     #[test]
     fn build_full_state_reflects_slideshow_paused() {
-        let mut state = RemoteAppState::default();
-        state.slideshow_paused = true;
+        let state = RemoteAppState {
+            slideshow_paused: true,
+            ..Default::default()
+        };
         let v: serde_json::Value = serde_json::from_str(&build_full_state(&state)).unwrap();
         assert_eq!(v["slideshowPaused"], true);
     }
@@ -345,8 +349,10 @@ mod tests {
     #[test]
     fn build_full_state_all_viz_modes_round_trip() {
         for mode in VIZ_MODES {
-            let mut state = RemoteAppState::default();
-            state.viz_mode = mode.to_string();
+            let state = RemoteAppState {
+                viz_mode: mode.to_string(),
+                ..Default::default()
+            };
             let v: serde_json::Value = serde_json::from_str(&build_full_state(&state)).unwrap();
             assert_eq!(v["vizMode"], mode, "failed for mode={mode}");
         }

@@ -117,7 +117,7 @@ async fn try_poll_smtc(
     use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager;
 
     let manager_op = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()?;
-    let manager = tokio::task::block_in_place(|| manager_op.get())?;
+    let manager = tokio::task::block_in_place(|| manager_op.join())?;
 
     // GetCurrentSession returns Err with S_OK (0x0) when no media session is active —
     // null COM interface pointer, not a real failure. Treat any error here as "no session".
@@ -133,7 +133,7 @@ async fn try_poll_smtc(
     };
 
     let props_op = session.TryGetMediaPropertiesAsync()?;
-    let props = tokio::task::block_in_place(|| props_op.get())?;
+    let props = tokio::task::block_in_place(|| props_op.join())?;
     let timeline = session.GetTimelineProperties()?;
 
     let raw_title = props.Title()?.to_string();
@@ -200,7 +200,7 @@ async fn get_thumbnail(
 
     let thumb_ref = props.Thumbnail().ok()?;
     let stream_op = thumb_ref.OpenReadAsync().ok()?;
-    let stream = tokio::task::block_in_place(|| stream_op.get()).ok()?;
+    let stream = tokio::task::block_in_place(|| stream_op.join()).ok()?;
     let size = stream.Size().ok()? as u32;
     if size == 0 {
         return None;
@@ -208,7 +208,7 @@ async fn get_thumbnail(
 
     let reader = DataReader::CreateDataReader(&stream).ok()?;
     let load_op = reader.LoadAsync(size).ok()?;
-    tokio::task::block_in_place(|| load_op.get()).ok()?;
+    tokio::task::block_in_place(|| load_op.join()).ok()?;
 
     let mut bytes = vec![0u8; size as usize];
     reader.ReadBytes(&mut bytes).ok()?;

@@ -18,9 +18,10 @@ interface Handlers {
   onMusicNext?:                () => void
   onVolumeUp?:                 () => void
   onVolumeDown?:               () => void
+  onToggleHelp?:               () => void
 }
 
-export function useHotkeys({ onNext, onPrev, onTogglePause, onCycleVisualizerMode, onNextPreset, onPrevPreset, onToggleTrackOverlay, onToggleFullscreen, onToggleBattery, onTogglePhotoCounter, onToggleClockWeather, onToggleLyrics, onMusicPrev, onMusicToggle, onMusicNext, onVolumeUp, onVolumeDown }: Handlers) {
+export function useHotkeys({ onNext, onPrev, onTogglePause, onCycleVisualizerMode, onNextPreset, onPrevPreset, onToggleTrackOverlay, onToggleFullscreen, onToggleBattery, onTogglePhotoCounter, onToggleClockWeather, onToggleLyrics, onMusicPrev, onMusicToggle, onMusicNext, onVolumeUp, onVolumeDown, onToggleHelp }: Handlers) {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       // Don't steal keys when the user is typing in a form element
@@ -49,9 +50,10 @@ export function useHotkeys({ onNext, onPrev, onTogglePause, onCycleVisualizerMod
         case 'p': case 'P': e.preventDefault(); onTogglePhotoCounter?.();       break
         case 'c': case 'C': e.preventDefault(); onToggleClockWeather?.();       break
         case 'l': case 'L': e.preventDefault(); onToggleLyrics?.();             break
+        case 'F1':          e.preventDefault(); onToggleHelp?.();               break
       }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [onNext, onPrev, onTogglePause, onCycleVisualizerMode, onNextPreset, onPrevPreset, onToggleTrackOverlay, onToggleFullscreen, onToggleBattery, onTogglePhotoCounter, onToggleClockWeather, onToggleLyrics, onMusicPrev, onMusicToggle, onMusicNext, onVolumeUp, onVolumeDown])
+  }, [onNext, onPrev, onTogglePause, onCycleVisualizerMode, onNextPreset, onPrevPreset, onToggleTrackOverlay, onToggleFullscreen, onToggleBattery, onTogglePhotoCounter, onToggleClockWeather, onToggleLyrics, onMusicPrev, onMusicToggle, onMusicNext, onVolumeUp, onVolumeDown, onToggleHelp])
 }

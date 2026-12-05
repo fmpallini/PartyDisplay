@@ -17,6 +17,7 @@ import { ClockWeatherWidget } from '../../components/ClockWeatherWidget'
 import { useLyrics } from '../../hooks/useLyrics'
 import { LyricsOverlay } from '../../components/LyricsOverlay'
 import { LyricsSplitPanel } from '../../components/LyricsSplitPanel'
+import { HotkeyOverlay } from '../../components/HotkeyOverlay'
 import type { TrackInfo } from '../../lib/player-types'
 
 export default function DisplayWindow() {
@@ -50,6 +51,14 @@ export default function DisplayWindow() {
   const presetIdxMountedRef = useRef(false)
 
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [helpVisible,  setHelpVisible]  = useState(false)
+  // A double-click on the overlay closes it on the first click; the dblclick that
+  // follows lands on the window and must not toggle fullscreen.
+  const helpClosedAtRef = useRef(0)
+  const closeHelp = useCallback(() => {
+    helpClosedAtRef.current = Date.now()
+    setHelpVisible(false)
+  }, [])
   const [cursorHidden, setCursorHidden] = useState(false)
   const cursorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -67,6 +76,7 @@ export default function DisplayWindow() {
   }, [isFullscreen])
 
   function handleDoubleClick() {
+    if (Date.now() - helpClosedAtRef.current < 500) return
     const next = !isFullscreen
     setIsFullscreen(next)
     invoke('set_display_fullscreen', { fullscreen: next }).catch(console.error)
@@ -165,6 +175,7 @@ export default function DisplayWindow() {
     onMusicNext:           () => emit('display-hotkey', { action: 'music-next'     }).catch(console.error),
     onVolumeUp:            () => emit('display-hotkey', { action: 'vol-up'         }).catch(console.error),
     onVolumeDown:          () => emit('display-hotkey', { action: 'vol-down'       }).catch(console.error),
+    onToggleHelp:          () => setHelpVisible(v => !v),
   })
 
   const lyrics = useLyrics(currentTrack, positionMs)
@@ -252,6 +263,7 @@ export default function DisplayWindow() {
       <SongToast   displayMs={displaySettings.toastDurationMs} zoom={displaySettings.songZoom}   />
       <VolumeToast displayMs={displaySettings.toastDurationMs} zoom={displaySettings.volumeZoom} />
       {presetToastText && <PresetToastBanner name={presetToastText} visible={presetToastVis} />}
+      {helpVisible && <HotkeyOverlay onClose={closeHelp} />}
 
       {vizMode === 'visualizer' ? (
         // ── Full-screen visualizer ─────────────────────────────────────────

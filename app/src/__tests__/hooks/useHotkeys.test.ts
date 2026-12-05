@@ -22,6 +22,7 @@ describe('useHotkeys', () => {
     onPrevPreset: Mock<() => void>
     onToggleFullscreen: Mock<() => void>
     onToggleLyrics: Mock<() => void>
+    onToggleHelp: Mock<() => void>
   }
 
   beforeEach(() => {
@@ -36,6 +37,7 @@ describe('useHotkeys', () => {
       onPrevPreset:       vi.fn(),
       onToggleFullscreen: vi.fn(),
       onToggleLyrics:     vi.fn(),
+      onToggleHelp:       vi.fn(),
     }
   })
 
@@ -79,6 +81,12 @@ describe('useHotkeys', () => {
     renderHook(() => useHotkeys(handlers))
     fireKeyOnDocument('KeyL', 'l')
     expect(handlers.onToggleLyrics).toHaveBeenCalledTimes(1)
+  })
+
+  it('fires onToggleHelp on F1', () => {
+    renderHook(() => useHotkeys(handlers))
+    fireKeyOnDocument('F1', 'F1')
+    expect(handlers.onToggleHelp).toHaveBeenCalledTimes(1)
   })
 
   it('fires onNext on ArrowRight', () => {
