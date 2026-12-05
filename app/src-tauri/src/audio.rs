@@ -20,10 +20,13 @@ pub fn start_audio_capture(app: tauri::AppHandle) -> Result<(), String> {
     }
     std::thread::spawn(move || {
         // Ok(()) means the default device changed — restart on the new default.
+        // The pause lets the new device (e.g. a Miracast sink) settle before reopening
+        // and bounds the restart rate if a stream keeps getting invalidated.
         let err = loop {
             if let Err(e) = run_loopback(app.clone()) {
                 break e;
             }
+            std::thread::sleep(std::time::Duration::from_secs(1));
         };
         eprintln!("Loopback error: {err}");
         let _ = app.emit("audio-capture-error", err.to_string());
