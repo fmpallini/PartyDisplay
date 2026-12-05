@@ -1,5 +1,7 @@
 import { safeBool, safeEnum, safeNum } from '../lib/utils'
 import { KEYS } from '../lib/storage-keys'
+import { CornerPicker, Field, Hint, Icon, Kbd, Switch, THEME, grid2 } from './ui'
+import type { IconName } from './ui'
 
 export type VisualizerMode        = 'photos' | 'visualizer' | 'split'
 export type VisualizerPresetOrder  = 'alpha' | 'shuffle'
@@ -120,43 +122,73 @@ const TRANSITION_EFFECTS: { value: TransitionEffect; label: string }[] = [
   { value: 'blur',        label: 'Blur'        },
 ]
 
-// ── Shared style primitives ───────────────────────────────────────────────────
 
-const fieldLabel: React.CSSProperties = {
-  fontSize: 11, color: '#777', marginBottom: 3, display: 'block',
+// ── Building blocks ───────────────────────────────────────────────────────────
+
+const fullWidth: React.CSSProperties = { width: '100%' }
+const unit: React.CSSProperties = { color: THEME.muted, fontSize: 12 }
+
+/** One overlay: header row with icon, name, hotkey and on/off switch; settings below. */
+function OverlayCard({ icon, title, hotkey, checked, onToggle, children }: {
+  icon:      IconName
+  title:     string
+  hotkey?:   string
+  checked?:  boolean
+  onToggle?: (on: boolean) => void
+  children?: React.ReactNode
+}) {
+  const header = (
+    <>
+      <Icon name={icon} style={{ color: THEME.muted }} />
+      <span style={{ flex: 1, fontWeight: 600 }}>{title}</span>
+      {hotkey && <Kbd>{hotkey}</Kbd>}
+    </>
+  )
+  return (
+    <section className="pd-group" aria-label={title}>
+      {onToggle ? (
+        <label className="pd-row" style={{ cursor: 'pointer' }}>
+          {header}
+          <Switch checked={!!checked} onChange={e => onToggle(e.target.checked)} aria-label={`Show ${title.toLowerCase()} on display`} />
+        </label>
+      ) : (
+        <div className="pd-row">{header}</div>
+      )}
+      {children && (
+        <div className="pd-body" style={{ opacity: onToggle && !checked ? 0.55 : 1, transition: 'opacity .15s' }}>
+          {children}
+        </div>
+      )}
+    </section>
+  )
 }
 
-const numInput: React.CSSProperties = {
-  width: 52, background: '#242424', border: '1px solid #333', color: '#e8e8e8',
-  borderRadius: 4, padding: '4px 6px', fontFamily: 'inherit', fontSize: 12,
-}
-
-const selectInput: React.CSSProperties = {
-  width: '100%', background: '#242424', border: '1px solid #333', color: '#e8e8e8',
-  borderRadius: 4, padding: '4px 6px', fontFamily: 'inherit', fontSize: 12, cursor: 'pointer',
-}
-
-const inlineRow: React.CSSProperties = {
-  display: 'flex', alignItems: 'center', gap: 4, color: '#ccc', fontSize: 12,
-}
-
-const subHead: React.CSSProperties = {
-  fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.2,
-  color: '#555', margin: '18px 0 4px',
-}
-
-const checkRow: React.CSSProperties = {
-  display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', color: '#ccc', fontSize: 13,
+/** Field whose control is a button group, so it must not be a <label>. */
+function GroupField({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
+      <span style={{ fontSize: 11, color: THEME.faint }}>{label}</span>
+      {children}
+    </div>
+  )
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
+export type DisplaySettingsSection = 'slideshow' | 'overlays'
+
 interface Props {
   settings: DisplaySettings
   onChange: (s: DisplaySettings) => void
+  /** Which groups to render. Defaults to all. */
+  sections?: readonly DisplaySettingsSection[]
 }
 
-export function DisplaySettingsPanel({ settings, onChange }: Props) {
+const ALL_SECTIONS: readonly DisplaySettingsSection[] = ['slideshow', 'overlays']
+
+export function DisplaySettingsPanel({ settings, onChange, sections = ALL_SECTIONS }: Props) {
+  // The display shows lyrics in a side panel only in Photos mode (see DisplayWindow)
+  const lyricsSplitAvailable = settings.visualizerMode === 'photos'
   function set(patch: Partial<DisplaySettings>) {
     onChange({ ...settings, ...patch })
   }
@@ -167,304 +199,210 @@ export function DisplaySettingsPanel({ settings, onChange }: Props) {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 
-      {/* ── 2-column grid for the 6 main controls ─────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 16px' }}>
-
-        <div>
-          <span style={fieldLabel}>Toast duration</span>
-          <label style={inlineRow}>
-            <input type="number" min={1} max={60}
-              value={Math.round(settings.toastDurationMs / 1000)}
-              onChange={e => set({ toastDurationMs: Math.min(60, Math.max(1, n(e.target.value))) * 1000 })}
-              style={numInput}
-            /> s
-          </label>
-        </div>
-
-        <div>
-          <span style={fieldLabel}>Image fit</span>
-          <select value={settings.imageFit} onChange={e => set({ imageFit: e.target.value as ImageFit })} style={selectInput}>
-            <option value="cover">Fill (crop)</option>
-            <option value="contain">Fit (letterbox)</option>
-          </select>
-        </div>
-
-        <div>
-          <span style={fieldLabel}>Song toast size</span>
-          <label style={inlineRow}>
-            <input type="number" min={0.5} max={3} step={0.1}
-              value={settings.songZoom}
-              onChange={e => set({ songZoom: Math.min(3, Math.max(0.5, n(e.target.value))) })}
-              style={numInput}
-            /> ×
-          </label>
-        </div>
-
-        <div>
-          <span style={fieldLabel}>Volume toast size</span>
-          <label style={inlineRow}>
-            <input type="number" min={0.5} max={3} step={0.1}
-              value={settings.volumeZoom}
-              onChange={e => set({ volumeZoom: Math.min(3, Math.max(0.5, n(e.target.value))) })}
-              style={numInput}
-            /> ×
-          </label>
-        </div>
-
-        <div>
-          <span style={fieldLabel}>Transition</span>
-          <select value={settings.transitionEffect}
-            onChange={e => set({ transitionEffect: e.target.value as TransitionEffect })}
-            style={selectInput}
-          >
-            {TRANSITION_EFFECTS.map(({ value, label }) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <span style={fieldLabel}>Transition duration</span>
-          <label style={inlineRow}>
-            <input type="number" min={0.1} max={5} step={0.1}
-              value={settings.transitionDurationMs / 1000}
-              onChange={e => set({ transitionDurationMs: Math.min(5000, Math.max(100, Math.round(n(e.target.value) * 1000))) })}
-              style={numInput}
-            /> s
-          </label>
-        </div>
-
-      </div>
-
-      {/* ── Battery ───────────────────────────────────────────────────── */}
-      <p style={subHead}>Battery</p>
-
-      <label style={{ ...checkRow, marginBottom: 8 }}>
-        <input type="checkbox" checked={settings.batteryVisible}
-          onChange={e => set({ batteryVisible: e.target.checked })}
-          style={{ accentColor: '#1db954', cursor: 'pointer' }}
-        />
-        Show on display
-      </label>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 16px' }}>
-        <div>
-          <span style={fieldLabel}>Position</span>
-          <select value={settings.batteryPosition}
-            onChange={e => set({ batteryPosition: e.target.value as TrackPosition })}
-            style={selectInput}>
-            <option value="top-left">Top left</option>
-            <option value="top-right">Top right</option>
-            <option value="bottom-left">Bottom left</option>
-            <option value="bottom-right">Bottom right</option>
-          </select>
-        </div>
-        <div>
-          <span style={fieldLabel}>Icon size</span>
-          <label style={inlineRow}>
-            <input type="number" min={16} max={80} step={2}
-              value={settings.batterySize}
-              onChange={e => set({ batterySize: Math.min(80, Math.max(16, n(e.target.value))) })}
-              style={numInput}
-            /> px
-          </label>
-        </div>
-      </div>
-
-      {/* ── Track overlay ─────────────────────────────────────────────── */}
-      <p style={subHead}>Track overlay <span style={{ color: '#444', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(T to toggle)</span></p>
-
-      <label style={{ ...checkRow, marginBottom: 8 }}>
-        <input type="checkbox" checked={settings.trackOverlayVisible}
-          onChange={e => set({ trackOverlayVisible: e.target.checked })}
-          style={{ accentColor: '#1db954', cursor: 'pointer' }}
-        />
-        Show on display
-      </label>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 16px' }}>
-        <div>
-          <span style={fieldLabel}>Font size</span>
-          <label style={inlineRow}>
-            <input type="number" min={10} max={96} step={2}
-              value={settings.trackFontSize}
-              onChange={e => set({ trackFontSize: Math.min(96, Math.max(10, n(e.target.value))) })}
-              style={numInput}
-            /> px
-          </label>
-        </div>
-        <div>
-          <span style={fieldLabel}>Position</span>
-          <select value={settings.trackPosition} onChange={e => set({ trackPosition: e.target.value as TrackPosition })} style={selectInput}>
-            <option value="top-left">Top left</option>
-            <option value="top-right">Top right</option>
-            <option value="bottom-left">Bottom left</option>
-            <option value="bottom-right">Bottom right</option>
-          </select>
-        </div>
-        <div>
-          <span style={fieldLabel}>BG opacity</span>
-          <label style={inlineRow}>
-            <input type="number" min={0} max={1} step={0.05}
-              value={settings.trackBgOpacity}
-              onChange={e => set({ trackBgOpacity: Math.min(1, Math.max(0, n(e.target.value))) })}
-              style={numInput}
-            />
-          </label>
-        </div>
-        <div>
-          <span style={fieldLabel}>Text color</span>
-          <label style={inlineRow}>
-            <input type="color" value={settings.trackColor}
-              onChange={e => set({ trackColor: e.target.value })}
-              style={{ width: 36, height: 28, padding: 2, background: '#242424', border: '1px solid #333', borderRadius: 4, cursor: 'pointer' }}
-            />
-            <span style={{ color: '#666', fontSize: 11 }}>{settings.trackColor}</span>
-          </label>
-        </div>
-        <div>
-          <span style={fieldLabel}>BG color</span>
-          <label style={inlineRow}>
-            <input type="color" value={settings.trackBgColor}
-              onChange={e => set({ trackBgColor: e.target.value })}
-              style={{ width: 36, height: 28, padding: 2, background: '#242424', border: '1px solid #333', borderRadius: 4, cursor: 'pointer' }}
-            />
-            <span style={{ color: '#666', fontSize: 11 }}>{settings.trackBgColor}</span>
-          </label>
-        </div>
-      </div>
-
-      {/* ── Photo counter ─────────────────────────────────────────────── */}
-      <p style={subHead}>Photo counter <span style={{ color: '#444', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(P to toggle)</span></p>
-
-      <label style={{ ...checkRow, marginBottom: 8 }}>
-        <input type="checkbox" checked={settings.photoCounterVisible}
-          onChange={e => set({ photoCounterVisible: e.target.checked })}
-          style={{ accentColor: '#1db954', cursor: 'pointer' }}
-        />
-        Show on display
-      </label>
-
-      {/* ── Clock & weather ───────────────────────────────────────────────── */}
-      <p style={subHead}>Clock &amp; weather <span style={{ color: '#444', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(C to toggle)</span></p>
-
-      <label style={{ ...checkRow, marginBottom: 8 }}>
-        <input type="checkbox" checked={settings.clockWeatherVisible}
-          onChange={e => set({ clockWeatherVisible: e.target.checked })}
-          style={{ accentColor: '#1db954', cursor: 'pointer' }}
-        />
-        Show on display
-      </label>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 16px' }}>
-        <div>
-          <span style={fieldLabel}>Position</span>
-          <select value={settings.clockWeatherPosition}
-            onChange={e => set({ clockWeatherPosition: e.target.value as TrackPosition })}
-            style={selectInput}>
-            <option value="top-left">Top left</option>
-            <option value="top-right">Top right</option>
-            <option value="bottom-left">Bottom left</option>
-            <option value="bottom-right">Bottom right</option>
-          </select>
-        </div>
-        <div>
-          <span style={fieldLabel}>Time format</span>
-          <select value={settings.clockWeatherTimeFormat}
-            onChange={e => set({ clockWeatherTimeFormat: e.target.value as '12h' | '24h' })}
-            style={selectInput}>
-            <option value="24h">24h</option>
-            <option value="12h">12h</option>
-          </select>
-        </div>
-        <div>
-          <span style={fieldLabel}>Temperature</span>
-          <select value={settings.clockWeatherTempUnit}
-            onChange={e => set({ clockWeatherTempUnit: e.target.value as 'celsius' | 'fahrenheit' })}
-            style={selectInput}>
-            <option value="celsius">°C</option>
-            <option value="fahrenheit">°F</option>
-          </select>
-        </div>
-        <div>
-          <span style={fieldLabel}>City</span>
-          <input
-            type="text"
-            value={settings.clockWeatherCity}
-            onChange={e => set({ clockWeatherCity: e.target.value })}
-            placeholder="Auto-detect by IP"
-            style={{ ...selectInput, width: '100%' }}
-          />
-        </div>
-      </div>
-
-      {/* ── Lyrics ────────────────────────────────────────────────────────── */}
-      <p style={subHead}>Lyrics <span style={{ color: '#444', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(L to toggle)</span></p>
-
-      <label style={{ ...checkRow, marginBottom: 8 }}>
-        <input type="checkbox" checked={settings.lyricsVisible}
-          onChange={e => set({ lyricsVisible: e.target.checked })}
-          style={{ accentColor: '#1db954', cursor: 'pointer' }}
-        />
-        Show on display
-      </label>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 16px' }}>
-        <div>
-          <span style={fieldLabel}>Position</span>
-          <select value={settings.lyricsPosition}
-            onChange={e => set({ lyricsPosition: e.target.value as 'center' | 'lower-third' })}
-            style={selectInput}>
-            <option value="lower-third">Lower third</option>
-            <option value="center">Center</option>
-          </select>
-        </div>
-        <div>
-          <span style={fieldLabel}>Font size</span>
-          <label style={inlineRow}>
-            <input type="number" min={16} max={72} step={2}
-              value={settings.lyricsSize}
-              onChange={e => set({ lyricsSize: Math.min(72, Math.max(16, n(e.target.value))) })}
-              style={numInput}
-            /> px
-          </label>
-        </div>
-        <div>
-          <span style={fieldLabel}>Opacity</span>
-          <label style={inlineRow}>
-            <input type="number" min={0.1} max={1} step={0.05}
-              value={settings.lyricsOpacity}
-              onChange={e => set({ lyricsOpacity: Math.min(1, Math.max(0.1, n(e.target.value))) })}
-              style={numInput}
-            />
-          </label>
-        </div>
-      </div>
-
-      <label style={{ ...checkRow, marginTop: 8, marginBottom: 8 }}>
-        <input type="checkbox" checked={settings.lyricsSplit}
-          onChange={e => set({ lyricsSplit: e.target.checked })}
-          style={{ accentColor: '#1db954', cursor: 'pointer' }}
-        />
-        Split view (photo + lyrics side by side)
-      </label>
-
-      {settings.lyricsSplit && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 16px' }}>
-          <div>
-            <span style={fieldLabel}>Lyrics side</span>
-            <select value={settings.lyricsSplitSide}
-              onChange={e => set({ lyricsSplitSide: e.target.value as 'left' | 'right' })}
-              style={selectInput}>
-              <option value="right">Right</option>
-              <option value="left">Left</option>
-            </select>
+      {/* ── Slideshow look ─────────────────────────────────────────────── */}
+      {sections.includes('slideshow') && (
+        <section className="pd-group" aria-label="Slideshow look">
+          <div className="pd-body">
+            <div style={grid2}>
+              <Field label="Transition">
+                <select value={settings.transitionEffect}
+                  onChange={e => set({ transitionEffect: e.target.value as TransitionEffect })}
+                  className="pd-input" style={fullWidth}
+                >
+                  {TRANSITION_EFFECTS.map(({ value, label }) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Transition duration">
+                <input type="number" min={0.1} max={5} step={0.1}
+                  value={settings.transitionDurationMs / 1000}
+                  onChange={e => set({ transitionDurationMs: Math.min(5000, Math.max(100, Math.round(n(e.target.value) * 1000))) })}
+                  className="pd-input"
+                /> <span style={unit}>s</span>
+              </Field>
+              <Field label="Image fit">
+                <select value={settings.imageFit} onChange={e => set({ imageFit: e.target.value as ImageFit })} className="pd-input" style={fullWidth}>
+                  <option value="cover">Fill (crop)</option>
+                  <option value="contain">Fit (letterbox)</option>
+                </select>
+              </Field>
+            </div>
           </div>
-        </div>
+        </section>
       )}
 
+      {sections.includes('overlays') && (
+        <>
+          {/* ── Track info ───────────────────────────────────────────── */}
+          <OverlayCard icon="music" title="Track info" hotkey="T"
+            checked={settings.trackOverlayVisible} onToggle={v => set({ trackOverlayVisible: v })}>
+            <div style={grid2}>
+              <GroupField label="Position">
+                <CornerPicker label="Track info position" value={settings.trackPosition} onChange={trackPosition => set({ trackPosition })} />
+              </GroupField>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <Field label="Font size">
+                  <input type="number" min={10} max={96} step={2}
+                    value={settings.trackFontSize}
+                    onChange={e => set({ trackFontSize: Math.min(96, Math.max(10, n(e.target.value))) })}
+                    className="pd-input"
+                  /> <span style={unit}>px</span>
+                </Field>
+              </div>
+              <Field label="Text color">
+                <input type="color" value={settings.trackColor} onChange={e => set({ trackColor: e.target.value })} className="pd-input" />
+                <span style={{ ...unit, fontSize: 11 }}>{settings.trackColor}</span>
+              </Field>
+              <Field label="Background color">
+                <input type="color" value={settings.trackBgColor} onChange={e => set({ trackBgColor: e.target.value })} className="pd-input" />
+                <span style={{ ...unit, fontSize: 11 }}>{settings.trackBgColor}</span>
+              </Field>
+              <Field label="Background opacity">
+                <input type="number" min={0} max={1} step={0.05}
+                  value={settings.trackBgOpacity}
+                  onChange={e => set({ trackBgOpacity: Math.min(1, Math.max(0, n(e.target.value))) })}
+                  className="pd-input"
+                />
+              </Field>
+            </div>
+          </OverlayCard>
+
+          {/* ── Lyrics ───────────────────────────────────────────────── */}
+          <OverlayCard icon="lyrics" title="Lyrics" hotkey="L"
+            checked={settings.lyricsVisible} onToggle={v => set({ lyricsVisible: v })}>
+            <div style={grid2}>
+              <Field label="Position">
+                <select value={settings.lyricsPosition}
+                  onChange={e => set({ lyricsPosition: e.target.value as 'center' | 'lower-third' })}
+                  className="pd-input" style={fullWidth}>
+                  <option value="lower-third">Lower third</option>
+                  <option value="center">Center</option>
+                </select>
+              </Field>
+              <Field label="Font size">
+                <input type="number" min={16} max={72} step={2}
+                  value={settings.lyricsSize}
+                  onChange={e => set({ lyricsSize: Math.min(72, Math.max(16, n(e.target.value))) })}
+                  className="pd-input"
+                /> <span style={unit}>px</span>
+              </Field>
+              <Field label="Opacity">
+                <input type="number" min={0.1} max={1} step={0.05}
+                  value={settings.lyricsOpacity}
+                  onChange={e => set({ lyricsOpacity: Math.min(1, Math.max(0.1, n(e.target.value))) })}
+                  className="pd-input"
+                />
+              </Field>
+              {lyricsSplitAvailable && settings.lyricsSplit && (
+                <Field label="Lyrics side">
+                  <select value={settings.lyricsSplitSide}
+                    onChange={e => set({ lyricsSplitSide: e.target.value as 'left' | 'right' })}
+                    className="pd-input" style={fullWidth}>
+                    <option value="right">Right</option>
+                    <option value="left">Left</option>
+                  </select>
+                </Field>
+              )}
+            </div>
+            {lyricsSplitAvailable ? (
+              <label style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', color: THEME.muted, fontSize: 12 }}>
+                <span style={{ flex: 1 }}>Split view (photo + lyrics side by side)</span>
+                <Switch checked={settings.lyricsSplit} onChange={e => set({ lyricsSplit: e.target.checked })} />
+              </label>
+            ) : (
+              <Hint>Side-by-side lyrics are available only in Photos mode. With the visualizer on screen, lyrics are shown over it.</Hint>
+            )}
+          </OverlayCard>
+
+          {/* ── Clock & weather ──────────────────────────────────────── */}
+          <OverlayCard icon="clock" title="Clock & weather" hotkey="C"
+            checked={settings.clockWeatherVisible} onToggle={v => set({ clockWeatherVisible: v })}>
+            <div style={grid2}>
+              <GroupField label="Position">
+                <CornerPicker label="Clock and weather position" value={settings.clockWeatherPosition} onChange={clockWeatherPosition => set({ clockWeatherPosition })} />
+              </GroupField>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <Field label="Time format">
+                  <select value={settings.clockWeatherTimeFormat}
+                    onChange={e => set({ clockWeatherTimeFormat: e.target.value as '12h' | '24h' })}
+                    className="pd-input" style={fullWidth}>
+                    <option value="24h">24h</option>
+                    <option value="12h">12h</option>
+                  </select>
+                </Field>
+              </div>
+              <Field label="Temperature">
+                <select value={settings.clockWeatherTempUnit}
+                  onChange={e => set({ clockWeatherTempUnit: e.target.value as 'celsius' | 'fahrenheit' })}
+                  className="pd-input" style={fullWidth}>
+                  <option value="celsius">°C</option>
+                  <option value="fahrenheit">°F</option>
+                </select>
+              </Field>
+              <Field label="City">
+                <input
+                  type="text"
+                  value={settings.clockWeatherCity}
+                  onChange={e => set({ clockWeatherCity: e.target.value })}
+                  placeholder="Auto-detect by IP"
+                  className="pd-input" style={fullWidth}
+                />
+              </Field>
+            </div>
+          </OverlayCard>
+
+          {/* ── Photo counter ────────────────────────────────────────── */}
+          <OverlayCard icon="hash" title="Photo counter" hotkey="P"
+            checked={settings.photoCounterVisible} onToggle={v => set({ photoCounterVisible: v })} />
+
+          {/* ── Battery ──────────────────────────────────────────────── */}
+          <OverlayCard icon="battery" title="Battery" hotkey="B"
+            checked={settings.batteryVisible} onToggle={v => set({ batteryVisible: v })}>
+            <div style={grid2}>
+              <GroupField label="Position">
+                <CornerPicker label="Battery position" value={settings.batteryPosition} onChange={batteryPosition => set({ batteryPosition })} />
+              </GroupField>
+              <Field label="Icon size">
+                <input type="number" min={16} max={80} step={2}
+                  value={settings.batterySize}
+                  onChange={e => set({ batterySize: Math.min(80, Math.max(16, n(e.target.value))) })}
+                  className="pd-input"
+                /> <span style={unit}>px</span>
+              </Field>
+            </div>
+          </OverlayCard>
+
+          {/* ── Pop-ups (song + volume toasts) ───────────────────────── */}
+          <OverlayCard icon="bell" title="Pop-ups">
+            <div style={grid2}>
+              <Field label="Show for">
+                <input type="number" min={1} max={60}
+                  value={Math.round(settings.toastDurationMs / 1000)}
+                  onChange={e => set({ toastDurationMs: Math.min(60, Math.max(1, n(e.target.value))) * 1000 })}
+                  className="pd-input"
+                /> <span style={unit}>s</span>
+              </Field>
+              <Field label="Song pop-up size">
+                <input type="number" min={0.5} max={3} step={0.1}
+                  value={settings.songZoom}
+                  onChange={e => set({ songZoom: Math.min(3, Math.max(0.5, n(e.target.value))) })}
+                  className="pd-input"
+                /> <span style={unit}>×</span>
+              </Field>
+              <Field label="Volume pop-up size">
+                <input type="number" min={0.5} max={3} step={0.1}
+                  value={settings.volumeZoom}
+                  onChange={e => set({ volumeZoom: Math.min(3, Math.max(0.5, n(e.target.value))) })}
+                  className="pd-input"
+                /> <span style={unit}>×</span>
+              </Field>
+            </div>
+          </OverlayCard>
+        </>
+      )}
     </div>
   )
 }

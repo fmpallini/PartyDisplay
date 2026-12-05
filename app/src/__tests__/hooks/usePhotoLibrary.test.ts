@@ -57,6 +57,16 @@ describe('usePhotoLibrary', () => {
     expect(vi.mocked(invoke)).toHaveBeenCalledWith('watch_folder', { path: '/my/photos', recursive: true })
   })
 
+  // At startup the watcher's first list can arrive before the photo-list listener is
+  // registered, so setFolder must use the list watch_folder returns, not wait for the event.
+  it('setFolder loads the photos watch_folder returns without any photo-list event', async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd: string) =>
+      cmd === 'watch_folder' ? ['c.jpg', 'a.jpg', 'b.jpg'] : [])
+    const { result } = renderHook(() => usePhotoLibrary({ order: 'alpha', recursive: false }))
+    await act(async () => { await result.current.setFolder('/my/photos') })
+    expect(result.current.photos).toEqual(['a.jpg', 'b.jpg', 'c.jpg'])
+  })
+
   it('setFolder updates folder state and persists to localStorage', async () => {
     const { result } = renderHook(() => usePhotoLibrary({ order: 'alpha', recursive: false }))
     await act(async () => { await result.current.setFolder('/my/photos') })

@@ -71,9 +71,7 @@ describe('DisplaySettingsPanel', () => {
     const onChange = vi.fn()
     const settings = makeSettings({ batteryVisible: false })
     render(<DisplaySettingsPanel settings={settings} onChange={onChange} />)
-    const checkboxes = screen.getAllByRole('checkbox')
-    // Battery "Show on display" is first checkbox
-    await userEvent.click(checkboxes[0])
+    await userEvent.click(screen.getByRole('checkbox', { name: /show battery/i }))
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ batteryVisible: true }))
   })
 
@@ -97,22 +95,29 @@ describe('DisplaySettingsPanel', () => {
     const onChange = vi.fn()
     const settings = makeSettings({ photoCounterVisible: true })
     render(<DisplaySettingsPanel settings={settings} onChange={onChange} />)
-    // Photo counter has only one checkbox in its section — index 2 (battery, track, photo-counter)
-    const allCheckboxes = screen.getAllByRole('checkbox')
-    await userEvent.click(allCheckboxes[2])
+    await userEvent.click(screen.getByRole('checkbox', { name: /show photo counter/i }))
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ photoCounterVisible: false }))
   })
 
   it('shows lyricsSplitSide select only when lyricsSplit is true', () => {
     const { rerender } = render(
-      <DisplaySettingsPanel settings={makeSettings({ lyricsSplit: false })} onChange={vi.fn()} />,
+      <DisplaySettingsPanel settings={makeSettings({ visualizerMode: 'photos', lyricsSplit: false })} onChange={vi.fn()} />,
     )
     expect(screen.queryByText('Lyrics side')).not.toBeInTheDocument()
 
     rerender(
-      <DisplaySettingsPanel settings={makeSettings({ lyricsSplit: true })} onChange={vi.fn()} />,
+      <DisplaySettingsPanel settings={makeSettings({ visualizerMode: 'photos', lyricsSplit: true })} onChange={vi.fn()} />,
     )
     expect(screen.getByText('Lyrics side')).toBeInTheDocument()
+  })
+
+  // The display only splits lyrics into a side panel in Photos mode; with the visualizer
+  // on screen they are overlaid, so the split options would do nothing.
+  it.each(['visualizer', 'split'] as const)('hides lyrics split options in %s mode', mode => {
+    render(<DisplaySettingsPanel settings={makeSettings({ visualizerMode: mode, lyricsSplit: true })} onChange={vi.fn()} />)
+    expect(screen.queryByText('Lyrics side')).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /split view/i })).not.toBeInTheDocument()
+    expect(screen.getByText(/only in photos mode/i)).toBeInTheDocument()
   })
 
   it('calls onChange with updated clockWeatherCity when text input changes', async () => {

@@ -1,0 +1,111 @@
+/* Control-window design system. Everything is scoped under .pd-root so the
+   display window (same index.html) is never affected. Colors mirror THEME in ui.tsx. */
+
+.pd-root {
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  color: #EDEEF0;
+  background: #0E0F11;
+}
+.pd-root button, .pd-root input, .pd-root select { font-family: inherit; }
+.pd-root :focus-visible { outline: 2px solid #1db954; outline-offset: 2px; }
+
+/* Scrollbar */
+.pd-scroll::-webkit-scrollbar { width: 8px; }
+.pd-scroll::-webkit-scrollbar-thumb { background: #2A2E34; border-radius: 4px; }
+.pd-scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* Group card + rows */
+.pd-group { background: #16181C; border-radius: 14px; overflow: hidden; }
+.pd-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.pd-row + .pd-row, .pd-row + .pd-body, .pd-body + .pd-row { border-top: 1px solid #1E2126; }
+.pd-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+
+/* Segmented control (radio inputs underneath) */
+.pd-seg { display: flex; gap: 2px; background: #16181C; border-radius: 10px; padding: 3px; }
+.pd-seg.on-raised { background: #0E0F11; }
+.pd-seg-item {
+  position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
+  height: 30px; padding: 0 8px; border-radius: 7px; color: #A3A8AF;
+  font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; user-select: none;
+}
+.pd-seg-item:hover { color: #EDEEF0; }
+.pd-seg-item.on { background: #2A2E34; color: #EDEEF0; }
+.pd-seg-item input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.pd-seg-item:has(input:focus-visible) { outline: 2px solid #1db954; outline-offset: 1px; }
+
+/* Switch (a real checkbox) */
+.pd-switch {
+  appearance: none; -webkit-appearance: none; flex-shrink: 0; position: relative;
+  width: 38px; height: 22px; margin: 0; border-radius: 11px; background: #2A2E34;
+  cursor: pointer; transition: background .15s;
+}
+.pd-switch::before {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+  border-radius: 50%; background: #8A9098; transition: left .15s, background .15s;
+}
+.pd-switch:checked { background: #1db954; }
+.pd-switch:checked::before { left: 19px; background: #06140B; }
+.pd-switch:disabled { opacity: .5; cursor: wait; }
+
+/* Range slider with filled track (--pct set inline) */
+.pd-range {
+  -webkit-appearance: none; appearance: none; height: 4px; margin: 0; border-radius: 2px; cursor: pointer;
+  background: linear-gradient(to right, #1db954 var(--pct, 0%), #2A2E34 var(--pct, 0%));
+}
+.pd-range.light { background: linear-gradient(to right, #EDEEF0 var(--pct, 0%), #2A2E34 var(--pct, 0%)); }
+.pd-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #EDEEF0; border: 0;
+}
+.pd-range:hover::-webkit-slider-thumb { background: #fff; transform: scale(1.1); }
+
+/* Buttons */
+.pd-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0;
+  height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A2E34;
+  background: transparent; color: #EDEEF0; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.pd-btn:hover:not(:disabled) { background: #1E2126; }
+.pd-btn.primary { background: #1db954; border-color: #1db954; color: #06140B; }
+.pd-btn.primary:hover:not(:disabled) { background: #22c55e; }
+.pd-btn.danger { color: #F26D6D; border-color: rgba(242,109,109,.35); }
+.pd-btn.danger:hover:not(:disabled) { background: rgba(242,109,109,.12); }
+.pd-btn.tall { height: 36px; border-radius: 10px; }
+.pd-btn:disabled { opacity: .5; cursor: default; }
+
+.pd-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent;
+  color: #A3A8AF; cursor: pointer;
+}
+.pd-icon-btn:hover { background: #1E2126; color: #EDEEF0; }
+.pd-icon-btn.filled { background: #1E2126; color: #EDEEF0; }
+.pd-icon-btn.filled:hover { background: #2A2E34; }
+.pd-icon-btn.active { color: #1db954; }
+
+/* Text / number / select / color inputs */
+.pd-input {
+  height: 32px; min-width: 0; padding: 0 10px; border-radius: 8px; border: 1px solid #2A2E34;
+  background: #1A1D21; color: #EDEEF0; font-size: 12px;
+}
+.pd-input:focus { border-color: #1db954; outline: none; }
+select.pd-input { cursor: pointer; padding-right: 6px; }
+input[type=number].pd-input { width: 64px; padding-right: 4px; }
+input[type=color].pd-input { width: 40px; padding: 3px; cursor: pointer; }
+
+/* Tabs */
+.pd-tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 10px 0 9px; border: 0; border-bottom: 2px solid transparent; background: transparent;
+  color: #8A9098; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.pd-tab:hover { color: #EDEEF0; }
+.pd-tab.on { color: #EDEEF0; border-bottom-color: #1db954; }
+
+/* Corner position picker */
+.pd-corner {
+  position: absolute; width: 16px; height: 10px; padding: 0; border: 0; border-radius: 2px;
+  background: #2A2E34; cursor: pointer;
+}
+.pd-corner:hover { background: #3A3F46; }
+.pd-corner.on { background: #1db954; }

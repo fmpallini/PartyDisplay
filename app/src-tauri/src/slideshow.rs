@@ -26,7 +26,7 @@ pub fn watch_folder(
     recursive: bool,
     state: tauri::State<Arc<SlideshowState>>,
     app: tauri::AppHandle,
-) -> Result<(), String> {
+) -> Result<Vec<String>, String> {
     let folder = PathBuf::from(&path);
     if !folder.is_dir() {
         return Err(format!("Not a directory: {path}"));
@@ -43,13 +43,12 @@ pub fn watch_folder(
         *state.recursive.lock().unwrap_or_else(|e| e.into_inner()) = recursive;
     }
 
-    let payload = PhotoListPayload {
-        paths: photos
-            .iter()
-            .map(|p| p.to_string_lossy().into_owned())
-            .collect(),
-    };
-    app.emit("photo-list", payload).map_err(|e| e.to_string())?;
+    // Returned to the caller instead of emitted: an event sent now can beat the
+    // frontend's photo-list listener registration at startup and be lost.
+    let paths: Vec<String> = photos
+        .iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect();
 
     let state_arc = Arc::clone(&*state);
     let app2 = app.clone();
@@ -103,7 +102,7 @@ pub fn watch_folder(
         .map_err(|e| e.to_string())?;
 
     *state.watcher.lock().unwrap_or_else(|e| e.into_inner()) = Some(watcher);
-    Ok(())
+    Ok(paths)
 }
 
 #[tauri::command]

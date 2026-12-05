@@ -1,7 +1,10 @@
 use base64::{engine::general_purpose, Engine as _};
-use party_display_core::smtc::{detect_mime, is_self_session, normalize_browser_track};
+use party_display_core::smtc::{
+    current_position_ms, detect_mime, friendly_source_name, is_self_session,
+    normalize_browser_track,
+};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::oneshot;
 
@@ -17,6 +20,8 @@ struct SmtcTrackInfo {
     position_ms: u64,
     #[serde(rename = "isPlaying")]
     is_playing: bool,
+    /// Readable name of the app playing (e.g. "Google Chrome", "Spotify").
+    source: String,
 }
 
 #[derive(serde::Serialize, Clone)]
@@ -149,7 +154,7 @@ async fn try_poll_smtc(
 
     let (title, artist) = normalize_browser_track(&raw_title, &raw_artist);
 
-    let position_ms = (timeline.Position()?.Duration.max(0) / 10_000) as u64;
+    let reported_ms = (timeline.Position()?.Duration.max(0) / 10_000) as u64;
     let duration_ms = (timeline.EndTime()?.Duration.max(0) / 10_000) as u64;
 
     use windows::Media::Control::GlobalSystemMediaTransportControlsSessionPlaybackStatus;
@@ -158,6 +163,24 @@ async fn try_poll_smtc(
         .and_then(|info| info.PlaybackStatus())
         .map(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing)
         .unwrap_or(true);
+
+    // Position() is as of LastUpdatedTime (FILETIME ticks: 100 ns since 1601-01-01).
+    const FILETIME_UNIX_EPOCH_MS: i64 = 11_644_473_600_000;
+    let last_updated_unix_ms = timeline
+        .LastUpdatedTime()
+        .map(|t| t.UniversalTime / 10_000 - FILETIME_UNIX_EPOCH_MS)
+        .unwrap_or(0);
+    let now_unix_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    let position_ms = current_position_ms(
+        reported_ms,
+        duration_ms,
+        last_updated_unix_ms,
+        now_unix_ms,
+        is_playing,
+    );
 
     let track_key = (title.clone(), artist.clone());
     if last_track.as_ref() != Some(&track_key) {
@@ -173,6 +196,10 @@ async fn try_poll_smtc(
                 duration: duration_ms,
                 position_ms,
                 is_playing,
+                source: session
+                    .SourceAppUserModelId()
+                    .map(|id| friendly_source_name(&id.to_string()))
+                    .unwrap_or_default(),
             }),
         );
     }

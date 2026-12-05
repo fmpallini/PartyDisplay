@@ -3,10 +3,13 @@ import { invoke } from '@tauri-apps/api/core'
 import { getVersion } from '@tauri-apps/api/app'
 import { open } from '@tauri-apps/plugin-shell'
 import { HOTKEYS } from '../lib/hotkeys'
+import { Hint, Icon, Kbd, SectionLabel, THEME } from './ui'
 
 interface Props {
   onClose: () => void
 }
+
+const GITHUB_URL = 'https://github.com/fmpallini/PartyDisplay'
 
 const CREDITS = [
   { name: 'Tauri v2',                  url: 'https://tauri.app',                        role: 'Desktop app framework (Rust + WebView2)' },
@@ -26,11 +29,27 @@ const CREDITS = [
   { name: 'Vite',                      url: 'https://vitejs.dev',                       role: 'Frontend build tool' },
 ]
 
+const code: React.CSSProperties = {
+  background: THEME.raised, borderRadius: 4, padding: '1px 5px', fontSize: 11,
+  fontFamily: 'ui-monospace, Consolas, monospace', color: THEME.text,
+}
+
+function openUrl(url: string) {
+  open(url).catch(console.error)
+}
+
 export function HelpPanel({ onClose }: Props) {
   const [creditsOpen, setCreditsOpen] = useState(false)
   const [version, setVersion] = useState('')
 
   useEffect(() => { getVersion().then(setVersion).catch(() => {}) }, [])
+
+  // Esc closes the panel (F1 toggles it via the control window's hotkeys)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
 
   async function handleReset() {
     const ok = window.confirm(
@@ -46,139 +65,96 @@ export function HelpPanel({ onClose }: Props) {
   }
 
   return (
-    // Full-screen backdrop
     <div
-      style={{
-        position: 'fixed', inset: 0, zIndex: 100,
-        background: 'rgba(0,0,0,0.75)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}
-      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Help and about"
+      className="pd-root"
+      style={{ position: 'fixed', inset: 0, zIndex: 100, background: THEME.bg, display: 'flex', flexDirection: 'column' }}
     >
-      {/* Modal card — stop click propagation so it doesn't close itself */}
-      <div
-        style={{
-          background: '#181818', border: '1px solid #2a2a2a', borderRadius: 10,
-          padding: '20px 22px', width: 320, maxHeight: '80vh', overflowY: 'auto',
-          display: 'flex', flexDirection: 'column', gap: 14,
-        }}
-        onClick={e => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
-            <span style={{ color: '#1db954', fontWeight: 700, fontSize: 15 }}>Party Display</span>
-            {version && <span style={{ color: '#444', fontSize: 11 }}>v{version}</span>}
-          </span>
-          <button
-            onClick={onClose}
-            style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}
-          >✕</button>
+      {/* ── Header ─────────────────────────────────────────────────────── */}
+      <header style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 10px 10px 16px', flexShrink: 0 }}>
+        <div style={{ width: 24, height: 24, borderRadius: 7, background: THEME.accent, color: '#06140B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="pulse" size={14} strokeWidth={2.5} />
         </div>
-
-        {/* About */}
-        <p style={{ margin: 0, fontSize: 12, color: '#888', lineHeight: 1.5 }}>
-          A Tauri + React app that turns a spare monitor into a music-aware photo slideshow with a MilkDrop-style visualizer, synced with your music.
-        </p>
-        <p style={{ margin: 0, fontSize: 11, color: '#555', lineHeight: 1.5 }}>
-          100 visualizer presets are bundled with the app. Add more by placing MilkDrop-compatible <code style={{ background: '#242424', borderRadius: 3, padding: '1px 4px' }}>.json</code> preset files in the <code style={{ background: '#242424', borderRadius: 3, padding: '1px 4px' }}>presets\</code> folder next to the executable.
-        </p>
-
-        {/* GitHub */}
-        <button
-          onClick={() => open('https://github.com/fmpallini/PartyDisplay').catch(console.error)}
-          style={{
-            background: '#242424', border: '1px solid #333', color: '#ccc',
-            borderRadius: 5, padding: '7px 12px', cursor: 'pointer',
-            fontFamily: 'inherit', fontSize: 12, textAlign: 'left',
-            display: 'flex', alignItems: 'center', gap: 8,
-          }}
-        >
-          <span style={{ fontSize: 15 }}>&#x1F517;</span>
-          github.com/fmpallini/PartyDisplay
+        <span style={{ fontSize: 15, fontWeight: 600 }}>Help &amp; about</span>
+        <span style={{ flex: 1 }} />
+        <button className="pd-icon-btn" onClick={onClose} title="Close (Esc)" aria-label="Close">
+          <Icon name="close" />
         </button>
+      </header>
 
-        {/* Hotkeys */}
-        <div>
-          <p style={{ margin: '0 0 6px', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.2, color: '#555' }}>
-            Hotkeys
-          </p>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-            <tbody>
-              {HOTKEYS.map(({ key, action }) => (
-                <tr key={key}>
-                  <td style={{ padding: '4px 8px 4px 0', color: '#e8e8e8', whiteSpace: 'nowrap', verticalAlign: 'top' }}>
-                    <kbd style={{
-                      background: '#2a2a2a', border: '1px solid #3a3a3a', borderRadius: 3,
-                      padding: '1px 5px', fontSize: 11, fontFamily: 'inherit',
-                    }}>{key}</kbd>
-                  </td>
-                  <td style={{ padding: '4px 0', color: '#888' }}>{action}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <div className="pd-scroll" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '6px 12px 20px' }}>
 
-        {/* Divider */}
-        <div style={{ borderTop: '1px solid #242424' }} />
-
-        {/* Reset */}
-        <div>
-          <p style={{ margin: '0 0 6px', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.2, color: '#555' }}>
-            Troubleshooting
-          </p>
-          <button
-            onClick={handleReset}
-            style={{
-              width: '100%', background: '#e74c3c18', border: '1px solid #e74c3c44',
-              color: '#e74c3c', borderRadius: 5, padding: '7px 12px',
-              cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
-            }}
-          >
-            Reset
-          </button>
-          <p style={{ margin: '5px 0 0', fontSize: 10, color: '#444', lineHeight: 1.4 }}>
-            Clears all saved settings and Spotify credentials, then exits the app. Reopen it manually afterwards.
-          </p>
-        </div>
-
-        {/* Divider */}
-        <div style={{ borderTop: '1px solid #242424' }} />
-
-        {/* Credits — collapsible */}
-        <div>
-          <button
-            onClick={() => setCreditsOpen(o => !o)}
-            style={{
-              background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-              display: 'flex', alignItems: 'center', gap: 5, width: '100%',
-            }}
-          >
-            <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.2, color: '#555' }}>
-              Built with
-            </span>
-            <span style={{ fontSize: 10, color: '#444', marginLeft: 'auto', transition: 'transform 0.2s', display: 'inline-block', transform: creditsOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}>▾</span>
-          </button>
-          {creditsOpen && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
-              {CREDITS.map(({ name, url, role }) => (
-                <div key={name} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <button
-                    onClick={() => open(url).catch(console.error)}
-                    style={{
-                      background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                      color: '#1db954', fontSize: 12, textAlign: 'left', fontFamily: 'inherit',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {name}
-                  </button>
-                  <span style={{ fontSize: 11, color: '#555' }}>{role}</span>
-                </div>
-              ))}
+          {/* ── About ──────────────────────────────────────────────────── */}
+          <section className="pd-group" aria-label="About">
+            <div className="pd-body" style={{ gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                <span style={{ fontSize: 16, fontWeight: 700, color: THEME.accent }}>Party Display</span>
+                {version && <span style={{ fontSize: 12, color: THEME.faint }}>v{version}</span>}
+              </div>
+              <p style={{ margin: 0, color: THEME.muted, lineHeight: 1.5 }}>
+                Turns a spare monitor into a music-aware photo slideshow with a MilkDrop-style visualizer, synced with your music.
+              </p>
+              <Hint>
+                100 visualizer presets come bundled. Add more by placing MilkDrop-compatible <code style={code}>.json</code> preset files in the <code style={code}>presets\</code> folder next to the executable.
+              </Hint>
             </div>
-          )}
+            <button className="pd-row" onClick={() => openUrl(GITHUB_URL)}
+              style={{ width: '100%', background: 'none', border: 0, borderTop: `1px solid ${THEME.raised}`, color: THEME.text, font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+              <Icon name="external" size={16} style={{ color: THEME.muted }} />
+              <span style={{ flex: 1 }}>github.com/fmpallini/PartyDisplay</span>
+              <Icon name="chevronR" size={16} style={{ color: THEME.faint }} />
+            </button>
+          </section>
+
+          {/* ── Hotkeys ────────────────────────────────────────────────── */}
+          <SectionLabel>Hotkeys</SectionLabel>
+          <section className="pd-group" aria-label="Hotkeys">
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <tbody>
+                {HOTKEYS.map(({ key, action }, i) => (
+                  <tr key={key} style={i > 0 ? { borderTop: `1px solid ${THEME.raised}` } : undefined}>
+                    <td style={{ padding: '8px 12px 8px 14px', whiteSpace: 'nowrap', width: 1 }}><Kbd>{key}</Kbd></td>
+                    <td style={{ padding: '8px 14px 8px 0', color: THEME.muted }}>{action}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          {/* ── Troubleshooting ────────────────────────────────────────── */}
+          <SectionLabel>Troubleshooting</SectionLabel>
+          <section className="pd-group" aria-label="Troubleshooting">
+            <div className="pd-row">
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 600 }}>Reset everything</div>
+                <div style={{ fontSize: 12, color: THEME.muted, marginTop: 2, lineHeight: 1.4 }}>
+                  Clears all saved settings and Spotify credentials, then exits. Reopen the app afterwards.
+                </div>
+              </div>
+              <button className="pd-btn danger" onClick={handleReset}>Reset</button>
+            </div>
+          </section>
+
+          {/* ── Credits ────────────────────────────────────────────────── */}
+          <section className="pd-group" aria-label="Built with">
+            <button className="pd-row" onClick={() => setCreditsOpen(o => !o)} aria-expanded={creditsOpen}
+              style={{ width: '100%', background: 'none', border: 0, color: THEME.text, font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+              <span style={{ flex: 1, fontWeight: 600 }}>Built with</span>
+              <span style={{ fontSize: 12, color: THEME.faint }}>{CREDITS.length} projects</span>
+              <Icon name="chevronR" size={16} style={{ color: THEME.faint, transition: 'transform .2s', transform: creditsOpen ? 'rotate(90deg)' : 'none' }} />
+            </button>
+            {creditsOpen && CREDITS.map(({ name, url, role }) => (
+              <button key={name} className="pd-row" onClick={() => openUrl(url)}
+                style={{ width: '100%', background: 'none', border: 0, borderTop: `1px solid ${THEME.raised}`, font: 'inherit', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+                <span style={{ color: THEME.accent, fontWeight: 600 }}>{name}</span>
+                <span style={{ fontSize: 12, color: THEME.muted }}>{role}</span>
+              </button>
+            ))}
+          </section>
+
         </div>
       </div>
     </div>

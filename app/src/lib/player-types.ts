@@ -6,6 +6,7 @@ export interface TrackInfo {
   duration: number   // ms
   positionMs?: number
   isPlaying?: boolean
+  source?:  string   // External: the app playing, e.g. "Google Chrome"
 }
 
 export interface PlayerState {

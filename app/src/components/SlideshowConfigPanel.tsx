@@ -1,3 +1,5 @@
+import { Segmented, Switch, THEME } from './ui'
+
 export interface SlideshowConfig {
   fixedSec:   number
   order:      'shuffle' | 'alpha'
@@ -17,14 +19,12 @@ interface Props {
   showSubfolders?: boolean
 }
 
-const row: React.CSSProperties = {
-  display: 'flex', alignItems: 'center', gap: 8, color: '#ccc', fontSize: 13,
-}
+const ORDER_OPTIONS = [
+  { value: 'alpha',   label: 'Alphabetic' },
+  { value: 'shuffle', label: 'Shuffle' },
+] as const
 
-const numInput: React.CSSProperties = {
-  width: 52, background: '#242424', border: '1px solid #333', color: '#e8e8e8',
-  borderRadius: 4, padding: '4px 6px', fontFamily: 'inherit', fontSize: 13,
-}
+const rowLabel: React.CSSProperties = { flex: 1, color: THEME.muted }
 
 export function SlideshowConfigPanel({ config, onChange, hasPhotos, showSubfolders = true }: Props) {
   function set(patch: Partial<SlideshowConfig>) {
@@ -32,50 +32,40 @@ export function SlideshowConfigPanel({ config, onChange, hasPhotos, showSubfolde
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-
+    <>
       {/* Advance interval */}
-      <label style={row}>
-        Advance every
+      <div className="pd-row">
+        <label htmlFor="pd-slide-interval" style={rowLabel}>Next photo every</label>
         <input
+          id="pd-slide-interval"
           type="number" min={1} max={3600} value={config.fixedSec}
           onChange={e => set({ fixedSec: Math.max(1, Number(e.target.value)) })}
-          style={numInput}
+          className="pd-input"
         />
-        seconds
-      </label>
+        <span style={{ color: THEME.muted, fontSize: 12, width: 12 }}>s</span>
+      </div>
 
       {/* Photo order */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <span style={{ color: '#666', fontSize: 12 }}>Order</span>
-        <label style={{ ...row, cursor: 'pointer' }}>
-          <input type="radio" checked={config.order === 'shuffle'} onChange={() => set({ order: 'shuffle' })} style={{ accentColor: '#1db954' }} />
-          Shuffle
-        </label>
-        <label style={{ ...row, cursor: 'pointer' }}>
-          <input type="radio" checked={config.order === 'alpha'} onChange={() => set({ order: 'alpha' })} style={{ accentColor: '#1db954' }} />
-          Alphabetic
-        </label>
+      <div className="pd-row">
+        <span style={rowLabel}>Order</span>
+        <div style={{ width: 190 }}>
+          <Segmented label="Photo order" value={config.order} options={ORDER_OPTIONS} onChange={order => set({ order })} raised />
+        </div>
       </div>
 
       {/* Subfolders — only meaningful for local file system */}
       {showSubfolders && (
-        <label style={{ ...row, cursor: 'pointer' }}>
-          <input
-            type="checkbox"
-            checked={config.subfolders}
-            onChange={e => set({ subfolders: e.target.checked })}
-            style={{ accentColor: '#1db954' }}
-          />
-          Include subfolders
+        <label className="pd-row" style={{ cursor: 'pointer' }}>
+          <span style={rowLabel}>Include subfolders</span>
+          <Switch checked={config.subfolders} onChange={e => set({ subfolders: e.target.checked })} />
         </label>
       )}
 
       {!hasPhotos && (
-        <p style={{ margin: 0, color: '#444', fontSize: 11 }}>
+        <div className="pd-row" style={{ color: THEME.faint, fontSize: 12 }}>
           Select a folder above to start the slideshow.
-        </p>
+        </div>
       )}
-    </div>
+    </>
   )
 }
