@@ -53,6 +53,7 @@ Do not skip or batch these. Each must complete and be committed before moving to
 **2. Check docs**
 - `README.md` reflects current features.
 - `docs/docs for release/README.txt` matches (version, features, build instructions). Skip the screenshot version reference.
+- `site/index.html` (landing page) download link and label point to `vX.Y.Z` — replace every occurrence of the previous version (e.g. `v1.0.0` → `vX.Y.Z`) so the URL reads `https://github.com/fmpallini/PartyDisplay/releases/download/vX.Y.Z/party-display-vX.Y.Z.zip`.
 - Update and commit if stale.
 
 **3. Commit and push dev** — commit any files changed during the release process (docs, lock files, version bumps) and push:
@@ -102,3 +103,14 @@ Review and edit the auto-generated release notes, then publish:
 ```
 gh release edit vX.Y.Z --draft=false
 ```
+
+**8. Publish the landing page**
+
+Publishing the release triggers the **VirusTotal Scan** workflow. Wait for it to finish (`gh run watch`) so the scan report exists, then deploy `site/` from master to GitHub Pages:
+```
+gh workflow run pages.yml --ref master
+gh run watch
+```
+The workflow replaces the SHA-256 in the page (VirusTotal link and checksum line) with the zip's value from the release's `checksums.txt`. It fails if the release or checksum for the page's version is missing.
+
+Open https://fmpallini.github.io/PartyDisplay/ and confirm the download button fetches `party-display-vX.Y.Z.zip` and the VirusTotal link opens that file's report.

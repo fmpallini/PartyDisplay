@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Party Display</title>
+  <meta name="description" content="A desktop party jukebox that throws MilkDrop visualizations and your photos onto a projector or TV, synced to the music.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #e8e6f0;
+      background: linear-gradient(135deg, #1a0536 0%, #0d1a45 55%, #04101f 100%) fixed;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3rem 1.25rem;
+      text-align: center;
+    }
+    main { width: 100%; max-width: 860px; }
+    .logo { width: 128px; height: 128px; border-radius: 24px; }
+    h1 { margin: 1rem 0 .25rem; font-size: clamp(2rem, 6vw, 3rem); letter-spacing: .02em; }
+    .tagline { margin: 1rem auto 2rem; max-width: 600px; color: #b9b5cc; line-height: 1.5; }
+    .video {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      width: min(100%, 360px);
+      margin: 0 auto;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .5);
+      background: #000;
+    }
+    .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: 2rem; }
+    .btn {
+      display: inline-block;
+      padding: .85rem 1.6rem;
+      border-radius: 999px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn-primary { background: linear-gradient(#ffe97a, #d4820a); color: #1a0536; }
+    .btn-secondary { border: 2px solid #b9b5cc; color: #e8e6f0; }
+    .btn:hover, .btn:focus-visible { filter: brightness(1.1); outline: 2px solid #ffe97a; outline-offset: 3px; }
+    .platform {
+      display: inline-block;
+      margin-top: .5rem;
+      padding: .3rem .9rem;
+      border: 1px solid #ffe97a;
+      border-radius: 999px;
+      color: #ffe97a;
+      font-size: .85rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+    }
+    .note { margin-top: 1rem; font-size: .9rem; color: #8f8aa6; }
+    .safety { margin: 2.5rem auto 0; max-width: 600px; font-size: .9rem; color: #b9b5cc; line-height: 1.6; }
+    .safety h2 { margin: 0 0 .5rem; font-size: 1rem; color: #e8e6f0; }
+    .safety ul { margin: 0; padding: 0; list-style: none; }
+    .safety a { color: #ffe97a; }
+    .safety code { font-size: .8rem; word-break: break-all; color: #8f8aa6; }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="logo" src="logo.svg" alt="Party Display logo">
+    <h1>Party Display</h1>
+    <span class="platform">FOR WINDOWS 10 / 11</span>
+    <p class="tagline">A Windows desktop party jukebox that throws psychedelic MilkDrop visualizations and your photos onto a projector or TV, synced to whatever music is playing.</p>
+
+    <div class="video">
+      <iframe src="https://www.youtube-nocookie.com/embed/f2L2gla46co" title="Party Display demo"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+
+    <div class="actions">
+      <!-- Release process updates the version in this link (see docs/docs for release/RELEASE_GUIDELINES.md) -->
+      <a class="btn btn-primary" href="https://github.com/fmpallini/PartyDisplay/releases/download/v1.0.0/party-display-v1.0.0.zip">Download for Windows · v1.0.0 (.zip)</a>
+      <a class="btn btn-secondary" href="https://github.com/fmpallini/PartyDisplay">View on GitHub</a>
+    </div>
+    <p class="note">Windows 10 (build 1903+) or Windows 11, 64-bit · portable .exe, no installation needed · not available for macOS or Linux</p>
+
+    <section class="safety">
+      <h2>Is it safe?</h2>
+      <!-- The SHA-256 below is overwritten at deploy by .github/workflows/pages.yml with the linked release's value from checksums.txt -->
+      <ul>
+        <li>Scanned by VirusTotal: <a href="https://www.virustotal.com/gui/file/ad42d789bfb8483265cbf180862917e7bee91c3da7f6aa23fadb0ac90e752b61">view the scan report</a></li>
+        <li>Built by GitHub Actions from the tagged source, with signed provenance: <a href="https://github.com/fmpallini/PartyDisplay/attestations">view build attestations</a></li>
+        <li>Open source: every line is <a href="https://github.com/fmpallini/PartyDisplay">on GitHub</a></li>
+      </ul>
+      <p>SHA-256 of the zip: <code>ad42d789bfb8483265cbf180862917e7bee91c3da7f6aa23fadb0ac90e752b61</code></p>
+    </section>
+  </main>
+</body>
+</html>
