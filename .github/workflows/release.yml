@@ -50,7 +50,7 @@ jobs:
           $version = "${{ github.ref_name }}"
           $zipName = "party-display-$version.zip"
           $staging = New-Item -ItemType Directory -Force "staging"
-          Copy-Item "app/src-tauri/target/x86_64-pc-windows-msvc/release/party-display.exe" "$staging/"
+          Copy-Item "app/src-tauri/target/release/party-display.exe" "$staging/"
           # Stamp the tag's version into README.txt's title line, so it never ships stale.
           $readme = [IO.File]::ReadAllText("docs/docs for release/README.txt")
           $pattern = [regex]'^Party Display v\S+'
