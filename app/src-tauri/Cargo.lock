@@ -3448,7 +3448,7 @@ dependencies = [
 
 [[package]]
 name = "party-display"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -3476,7 +3476,7 @@ dependencies = [
 
 [[package]]
 name = "party-display-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "futures",
  "reqwest",
