@@ -2,772 +2,330 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0E0F11" />
   <title>Party Display Remote</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
+    /* Same design language as the control window (app/src/components/ui.css).
+       System fonts only: the remote must work on a LAN with no internet. */
     :root {
-      --body-bg:       #0a0a0d;
-      --remote-bg:     #141418;
-      --surface:       #1c1c22;
-      --surface-hi:    #242430;
-      --border:        #2a2a36;
-      --music-clr:     #ff5a1e;
-      --music-dim:     #7a2a0e;
-      --slide-clr:     #00b4d8;
-      --slide-dim:     #005a6a;
-      --toggle-clr:    #a855f7;
-      --toggle-dim:    #4b1a7a;
-      --danger-clr:    #ef4444;
-      --text-primary:  #e8e8f0;
-      --text-muted:    #5a5a70;
-      --text-label:    #888890;
-      --btn-face:      #22222a;
-      --btn-top:       #2e2e3a;
-      --btn-shadow:    #08080c;
-      --radius-btn:    14px;
+      --bg: #0E0F11; --surface: #16181C; --raised: #1E2126; --line: #2A2E34;
+      --text: #EDEEF0; --muted: #A3A8AF; --faint: #8A9098;
+      --accent: #1db954; --accent-soft: rgba(29,185,84,.14); --danger: #F26D6D;
     }
-
+    *, *::before, *::after { box-sizing: border-box; }
     html, body {
-      height: 100%;
-      background: var(--body-bg);
-      font-family: 'Exo 2', sans-serif;
-      color: var(--text-primary);
-      overflow-x: hidden;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
+      margin: 0; min-height: 100%; background: var(--bg); color: var(--text);
+      font: 15px/1.4 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden;
     }
+    button, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    svg { flex-shrink: 0; }
 
-    /* ── REMOTE CHASSIS ── */
-    .remote {
-      max-width: 420px;
-      margin: 0 auto;
-      min-height: 100dvh;
-      background:
-        radial-gradient(ellipse at 20% 0%, #1e1e28 0%, transparent 60%),
-        radial-gradient(ellipse at 80% 100%, #18181f 0%, transparent 60%),
-        var(--remote-bg);
-      padding: 0 0 env(safe-area-inset-bottom, 24px);
-      position: relative;
+    .app {
+      max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px;
+      padding: calc(env(safe-area-inset-top) + 18px) 14px calc(env(safe-area-inset-bottom) + 24px);
     }
+    main { display: flex; flex-direction: column; gap: 10px; transition: opacity .2s; }
+    .offline main { opacity: .45; }
 
-    /* subtle grain texture */
-    .remote::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      max-width: 420px;
-      margin: auto;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
-      pointer-events: none;
-      z-index: 0;
-    }
+    /* Header */
+    header { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 6px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #06140B; display: flex; align-items: center; justify-content: center; }
+    .brand-name { font-size: 17px; font-weight: 600; line-height: 1.1; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
 
-    .remote > * { position: relative; z-index: 1; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; color: var(--muted); background: var(--raised); white-space: nowrap; }
+    .chip::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+    .chip.on { color: var(--accent); background: var(--accent-soft); }
+    .chip.on::before { background: var(--accent); }
+    .chip.error { color: var(--danger); background: rgba(242,109,109,.12); }
+    .chip.error::before { background: var(--danger); }
+    .chip.small { font-size: 11px; padding: 3px 9px; letter-spacing: 0; text-transform: none; }
+    .chip.small::before { width: 6px; height: 6px; }
 
-    /* ── HEADER ── */
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 20px 24px 16px;
-      border-bottom: 1px solid var(--border);
-    }
+    /* Section label + cards */
+    .label { display: flex; align-items: center; justify-content: space-between; min-height: 24px; padding: 0 4px; margin-top: 6px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+    .card { background: var(--surface); border-radius: 16px; overflow: hidden; }
+    .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+    .row + .row, .row + .body, .body + .row { border-top: 1px solid var(--raised); }
+    .body { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
 
-    .brand {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
+    /* Buttons */
+    .btn { display: flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; border: 0; background: transparent; cursor: pointer; user-select: none; -webkit-user-select: none; transition: background .12s, transform .08s; }
+    .btn:active { transform: scale(.94); }
+    .btn.square { width: 52px; height: 52px; border-radius: 12px; background: var(--raised); }
+    .btn.square:active { background: var(--line); }
+    .btn.small { width: 44px; height: 44px; }
+    .btn.ghost { width: 56px; height: 56px; border-radius: 16px; }
+    .btn.ghost:active { background: var(--raised); }
+    .btn.outline { flex: 1; height: 52px; border-radius: 12px; border: 1px solid var(--line); font-weight: 600; }
+    .btn.outline:active { background: var(--raised); }
+    .btn.play { width: 76px; height: 76px; border-radius: 50%; background: var(--text); color: var(--bg); }
+    .btn.play:active { background: #fff; }
 
-    .brand-name {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
+    /* Music card */
+    .player { border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+    .art { width: 52px; height: 52px; border-radius: 12px; background: #24282E; color: var(--faint); display: flex; align-items: center; justify-content: center; }
+    .transport { display: flex; align-items: center; justify-content: center; gap: 22px; }
+    .volume { display: flex; align-items: center; gap: 10px; padding: 4px; border-radius: 14px; background: var(--bg); }
+    .volume .btn { width: 52px; height: 44px; border-radius: 11px; background: var(--raised); }
+    .volume .btn:active { background: var(--line); }
+    .volume-label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
 
-    .brand-sub {
-      font-family: 'Share Tech Mono', monospace;
-      font-size: 9px;
-      letter-spacing: 0.15em;
-      color: #333344;
-    }
+    /* Segmented control (radio inputs underneath) */
+    .seg { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--bg); }
+    .seg label { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 9px; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; }
+    .seg label:has(input:checked) { background: var(--line); color: var(--text); }
+    .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 
-    /* decorative speaker dots */
-    .speaker-dots {
-      display: grid;
-      grid-template-columns: repeat(5, 5px);
-      gap: 4px;
-    }
-    .speaker-dots span {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: #1e1e28;
-      box-shadow: inset 0 1px 1px #08080c, 0 1px 0 #28283a;
-    }
+    /* Switch (a real checkbox) */
+    .switch { appearance: none; -webkit-appearance: none; flex-shrink: 0; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: var(--line); cursor: pointer; transition: background .15s; }
+    .switch::before { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--faint); transition: left .15s, background .15s; }
+    .switch:checked { background: var(--accent); }
+    .switch:checked::before { left: 22px; background: #06140B; }
+    .toggle-row { cursor: pointer; padding-block: 14px; }
+    .toggle-row svg { color: var(--muted); }
+    .toggle-row span { flex: 1; }
 
-    /* connection status */
-    .status-area {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 4px;
-    }
-
-    .status-led {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #222230;
-      box-shadow: 0 0 0 2px #18181f, inset 0 1px 2px #0a0a10;
-      transition: background 0.4s, box-shadow 0.4s;
-    }
-    .status-led.connected {
-      background: #22ff88;
-      box-shadow: 0 0 8px #22ff8888, 0 0 0 2px #18181f, inset 0 1px 2px rgba(255,255,255,0.3);
-      animation: pulse-led 2s ease-in-out infinite;
-    }
-    .status-led.error {
-      background: var(--danger-clr);
-      box-shadow: 0 0 8px #ef444488, 0 0 0 2px #18181f;
-    }
-    @keyframes pulse-led {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.5; }
-    }
-
-    .status-text {
-      font-family: 'Share Tech Mono', monospace;
-      font-size: 8px;
-      letter-spacing: 0.1em;
-      color: var(--text-muted);
-      text-transform: uppercase;
-    }
-
-    /* ── SECTIONS ── */
-    .section {
-      padding: 20px 20px 12px;
-    }
-    .section + .section {
-      border-top: 1px solid var(--border);
-    }
-
-    .section-label {
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.25em;
-      text-transform: uppercase;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .section-label::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-    }
-
-    .section-music .section-label  { color: var(--music-clr); }
-    .section-slide .section-label  { color: var(--slide-clr); }
-    .section-toggle .section-label { color: var(--toggle-clr); }
-
-    /* ── BUTTON BASE ── */
-    .btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      border: none;
-      cursor: pointer;
-      user-select: none;
-      font-family: 'Exo 2', sans-serif;
-      transition: transform 80ms ease, box-shadow 80ms ease, background 80ms ease;
-      -webkit-user-select: none;
-      outline: none;
-      background: var(--btn-face);
-      position: relative;
-      overflow: hidden;
-    }
-
-    /* 3D raised effect */
-    .btn {
-      box-shadow:
-        0 1px 0 var(--btn-top) inset,
-        0 -1px 0 #10101a inset,
-        0 4px 0 var(--btn-shadow),
-        0 6px 12px rgba(0,0,0,0.5);
-    }
-    .btn:active {
-      transform: translateY(3px);
-      box-shadow:
-        0 1px 0 var(--btn-top) inset,
-        0 -1px 0 #10101a inset,
-        0 1px 0 var(--btn-shadow),
-        0 2px 6px rgba(0,0,0,0.5);
-    }
-
-    /* ripple on press */
-    .btn::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: white;
-      opacity: 0;
-      border-radius: inherit;
-      transition: opacity 200ms;
-    }
-    .btn:active::after { opacity: 0.06; }
-
-    .btn-icon {
-      font-size: 22px;
-      line-height: 1;
-    }
-    .btn-label {
-      font-size: 9px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-
-    /* ── MUSIC CONTROLS ── */
-    .music-row {
-      display: grid;
-      grid-template-columns: 1fr 1.4fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .btn-music {
-      border-radius: var(--radius-btn);
-      height: 80px;
-    }
-    .btn-music .btn-icon { font-size: 26px; }
-
-    .btn-music-main {
-      border-radius: 50%;
-      width: 90px;
-      height: 90px;
-      place-self: center;
-    }
-    .btn-music-main .btn-icon { font-size: 32px; }
-
-    .btn-music,
-    .btn-music-main {
-      background: linear-gradient(160deg, #221510, #1a0e08);
-      box-shadow:
-        0 1px 0 #3a2010 inset,
-        0 -1px 0 #0a0503 inset,
-        0 4px 0 #0a0503,
-        0 6px 16px rgba(255,90,30,0.15);
-    }
-    .btn-music .btn-icon,
-    .btn-music-main .btn-icon { color: var(--music-clr); }
-    .btn-music .btn-label,
-    .btn-music-main .btn-label { color: #7a4030; }
-    .btn-music:active,
-    .btn-music-main:active { box-shadow: 0 1px 0 #3a2010 inset, 0 -1px 0 #0a0503 inset, 0 1px 0 #0a0503, 0 2px 6px rgba(255,90,30,0.1); }
-
-    .vol-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .btn-vol {
-      border-radius: var(--radius-btn);
-      height: 56px;
-      flex-direction: row;
-      gap: 10px;
-    }
-    .btn-vol .btn-icon { font-size: 20px; }
-    .btn-vol .btn-label { font-size: 10px; }
-
-    .btn-vol {
-      background: linear-gradient(160deg, #1c1410, #151008);
-      box-shadow:
-        0 1px 0 #2e2010 inset,
-        0 -1px 0 #080502 inset,
-        0 4px 0 #080502,
-        0 6px 12px rgba(0,0,0,0.4);
-    }
-    .btn-vol .btn-icon { color: #cc4410; }
-    .btn-vol .btn-label { color: #6a3820; }
-    .btn-vol:active { box-shadow: 0 1px 0 #2e2010 inset, 0 -1px 0 #080502 inset, 0 1px 0 #080502, 0 2px 4px rgba(0,0,0,0.3); }
-
-    /* center play/pause row layout */
-    .music-center-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-    .music-center-row .btn-music { flex: 1; }
-    .music-center-row .btn-music-main { flex-shrink: 0; margin: 0 12px; }
-
-    /* ── SLIDESHOW CONTROLS ── */
-    .slide-main-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .btn-slide {
-      border-radius: var(--radius-btn);
-      height: 76px;
-      background: linear-gradient(160deg, #0e1a20, #081014);
-      box-shadow:
-        0 1px 0 #102030 inset,
-        0 -1px 0 #040810 inset,
-        0 4px 0 #040810,
-        0 6px 16px rgba(0,180,216,0.12);
-    }
-    .btn-slide .btn-icon { color: var(--slide-clr); font-size: 24px; }
-    .btn-slide .btn-label { color: var(--slide-dim); }
-    .btn-slide:active { box-shadow: 0 1px 0 #102030 inset, 0 -1px 0 #040810 inset, 0 1px 0 #040810, 0 2px 6px rgba(0,180,216,0.08); }
-
-    .btn-slide-pause { background: linear-gradient(160deg, #121a20, #0a1218); }
-    .btn-slide-pause .btn-icon { font-size: 26px; }
-
-    .viz-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .btn-viz {
-      border-radius: var(--radius-btn);
-      height: 52px;
-      flex-direction: row;
-      gap: 8px;
-      background: linear-gradient(160deg, #0c141c, #080e14);
-      box-shadow:
-        0 1px 0 #0e2030 inset,
-        0 -1px 0 #030810 inset,
-        0 4px 0 #030810,
-        0 5px 10px rgba(0,0,0,0.4);
-    }
-    .btn-viz .btn-icon { color: #0088aa; font-size: 18px; }
-    .btn-viz .btn-label { color: var(--slide-dim); font-size: 9px; }
-    .btn-viz:active { box-shadow: 0 1px 0 #0e2030 inset, 0 -1px 0 #030810 inset, 0 1px 0 #030810, 0 2px 4px rgba(0,0,0,0.3); }
-
-    /* ── TOGGLE GRID ── */
-    .toggle-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    .btn-toggle {
-      border-radius: var(--radius-btn);
-      height: 72px;
-      background: linear-gradient(160deg, #16101e, #100c18);
-      box-shadow:
-        0 1px 0 #221830 inset,
-        0 -1px 0 #080510 inset,
-        0 4px 0 #080510,
-        0 6px 12px rgba(0,0,0,0.4);
-      transition: transform 80ms ease, box-shadow 80ms ease, background 150ms ease;
-    }
-    .btn-toggle .btn-icon { font-size: 22px; color: #443058; }
-    .btn-toggle .btn-label { color: #3a2850; }
-
-    .btn-toggle.active {
-      background: linear-gradient(160deg, #1e1030, #160c24);
-      box-shadow:
-        0 1px 0 #3a2050 inset,
-        0 -1px 0 #0c0818 inset,
-        0 4px 0 #0c0818,
-        0 0 16px rgba(168,85,247,0.2),
-        0 6px 12px rgba(0,0,0,0.4);
-    }
-    .btn-toggle.active .btn-icon { color: var(--toggle-clr); }
-    .btn-toggle.active .btn-label { color: #8b45d0; }
-    .btn-toggle:active { box-shadow: 0 1px 0 #221830 inset, 0 -1px 0 #080510 inset, 0 1px 0 #080510, 0 2px 4px rgba(0,0,0,0.3); }
-
-    /* ── VIZ MODE 3-STATE COLORS ── */
-    .btn-viz-mode[data-viz-state="photos"] {
-      background: linear-gradient(160deg, #0e1a20, #081018);
-      box-shadow: 0 1px 0 #102030 inset, 0 -1px 0 #040810 inset, 0 4px 0 #040810,
-                  0 0 18px rgba(0,180,216,0.25), 0 6px 12px rgba(0,0,0,0.4);
-    }
-    .btn-viz-mode[data-viz-state="photos"] .btn-icon { color: var(--slide-clr); }
-    .btn-viz-mode[data-viz-state="photos"] .btn-label { color: var(--slide-dim); }
-
-    .btn-viz-mode[data-viz-state="visualizer"] {
-      background: linear-gradient(160deg, #221510, #1a0e08);
-      box-shadow: 0 1px 0 #3a2010 inset, 0 -1px 0 #0a0503 inset, 0 4px 0 #0a0503,
-                  0 0 18px rgba(255,90,30,0.25), 0 6px 12px rgba(0,0,0,0.4);
-    }
-    .btn-viz-mode[data-viz-state="visualizer"] .btn-icon { color: var(--music-clr); }
-    .btn-viz-mode[data-viz-state="visualizer"] .btn-label { color: var(--music-dim); }
-
-    .btn-viz-mode[data-viz-state="split"] {
-      background: linear-gradient(160deg, #1e1030, #160c24);
-      box-shadow: 0 1px 0 #3a2050 inset, 0 -1px 0 #0c0818 inset, 0 4px 0 #0c0818,
-                  0 0 18px rgba(168,85,247,0.25), 0 6px 12px rgba(0,0,0,0.4);
-    }
-    .btn-viz-mode[data-viz-state="split"] .btn-icon { color: var(--toggle-clr); }
-    .btn-viz-mode[data-viz-state="split"] .btn-label { color: #8b45d0; }
-
-    /* ── FEEDBACK TOAST ── */
+    /* Toast */
     .toast {
-      position: fixed;
-      bottom: calc(env(safe-area-inset-bottom, 24px) + 20px);
-      left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background: var(--surface-hi);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 8px 20px;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      color: var(--text-primary);
-      z-index: 200;
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s;
-      opacity: 0;
-      white-space: nowrap;
-      max-width: 90vw;
+      position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); z-index: 10;
+      transform: translate(-50%, 80px); opacity: 0; max-width: 90vw; white-space: nowrap;
+      padding: 10px 18px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line);
+      font-size: 13px; font-weight: 600; transition: transform .25s, opacity .25s;
     }
-    .toast.show {
-      transform: translateX(-50%) translateY(0);
-      opacity: 1;
-    }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
 
-    /* ── DIVIDER ── */
-    .divider {
-      height: 1px;
-      background: linear-gradient(to right, transparent, var(--border), transparent);
-      margin: 0 20px;
-    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
-<div class="remote">
 
-  <!-- HEADER -->
-  <header class="header">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l3-8 4 16 3-8h5"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24" fill="currentColor"><path d="M19 20 9 12l10-8v16z"/><rect x="4" y="5" width="2.5" height="14" rx="1"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4l10 8-10 8V4z"/><rect x="17.5" y="5" width="2.5" height="14" rx="1"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-lyrics" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 11v2"/></symbol>
+  </defs>
+</svg>
+
+<div class="app offline" id="app">
+
+  <header>
     <div class="brand">
-      <div class="brand-name">Party Display</div>
-      <div class="brand-sub">REMOTE CONTROL v1.0</div>
+      <div class="logo"><svg width="16" height="16"><use href="#i-pulse"/></svg></div>
+      <div>
+        <div class="brand-name">Party Display</div>
+        <div class="brand-sub">Remote</div>
+      </div>
     </div>
-    <div class="speaker-dots">
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-    </div>
-    <div class="status-area">
-      <div class="status-led" id="statusLed"></div>
-      <div class="status-text" id="statusText">OFFLINE</div>
-    </div>
+    <span class="chip" id="status" role="status">Connecting</span>
   </header>
 
-  <!-- MUSIC SECTION -->
-  <div class="section section-music">
-    <div class="section-label">Music</div>
+  <main>
+    <!-- Music -->
+    <section class="card player" aria-label="Music">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="art"><svg width="22" height="22"><use href="#i-music"/></svg></div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:600">Music</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:2px" id="playState">Paused</div>
+        </div>
+      </div>
+      <div class="transport">
+        <button class="btn ghost" data-action="prev-track" aria-label="Previous track"><svg width="26" height="26"><use href="#i-prev"/></svg></button>
+        <button class="btn play" data-action="play-pause" id="playBtn" aria-label="Play"><svg width="28" height="28"><use href="#i-play" id="playIcon"/></svg></button>
+        <button class="btn ghost" data-action="next-track" aria-label="Next track"><svg width="26" height="26"><use href="#i-next"/></svg></button>
+      </div>
+      <div class="volume">
+        <button class="btn" data-action="vol-down" aria-label="Volume down"><svg width="20" height="20"><use href="#i-minus"/></svg></button>
+        <div class="volume-label"><svg width="18" height="18"><use href="#i-volume"/></svg>Volume</div>
+        <button class="btn" data-action="vol-up" aria-label="Volume up"><svg width="20" height="20"><use href="#i-plus"/></svg></button>
+      </div>
+    </section>
 
-    <div class="music-center-row">
-      <button class="btn btn-music" data-action="prev-track">
-        <span class="btn-icon">⏮</span>
-        <span class="btn-label">Prev</span>
-      </button>
-      <button class="btn btn-music-main" data-action="play-pause">
-        <span class="btn-icon" id="playIcon">▶</span>
-        <span class="btn-label">Play</span>
-      </button>
-      <button class="btn btn-music" data-action="next-track">
-        <span class="btn-icon">⏭</span>
-        <span class="btn-label">Next</span>
-      </button>
-    </div>
+    <!-- Slideshow -->
+    <div class="label"><span>Slideshow</span><span class="chip small on" id="slideChip">Running</span></div>
+    <section class="card row" aria-label="Slideshow" style="gap:10px;padding:12px">
+      <button class="btn square" data-action="prev-photo" aria-label="Previous photo"><svg width="22" height="22"><use href="#i-left"/></svg></button>
+      <button class="btn outline" data-action="pause-slideshow"><svg width="16" height="16"><use href="#i-pause" id="slideIcon"/></svg><span id="slideLabel">Pause slideshow</span></button>
+      <button class="btn square" data-action="next-photo" aria-label="Next photo"><svg width="22" height="22"><use href="#i-right"/></svg></button>
+    </section>
 
-    <div class="vol-row">
-      <button class="btn btn-vol" data-action="vol-down">
-        <span class="btn-icon">🔉</span>
-        <span class="btn-label">Vol −</span>
-      </button>
-      <button class="btn btn-vol" data-action="vol-up">
-        <span class="btn-icon">🔊</span>
-        <span class="btn-label">Vol +</span>
-      </button>
-    </div>
-  </div>
+    <!-- Visuals -->
+    <div class="label"><span>Visuals</span></div>
+    <section class="card" aria-label="Visuals">
+      <div class="body">
+        <span style="color:var(--muted);font-size:14px" id="modeLabel">On screen</span>
+        <div class="seg" role="radiogroup" aria-labelledby="modeLabel">
+          <label><input type="radio" name="vizMode" value="photos" checked>Photos</label>
+          <label><input type="radio" name="vizMode" value="visualizer">Visualizer</label>
+          <label><input type="radio" name="vizMode" value="split">Split</label>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn square small" data-action="prev-preset" aria-label="Previous preset"><svg width="20" height="20"><use href="#i-left"/></svg></button>
+        <div style="flex:1;text-align:center;font-weight:600">Visualizer preset</div>
+        <button class="btn square small" data-action="next-preset" aria-label="Next preset"><svg width="20" height="20"><use href="#i-right"/></svg></button>
+      </div>
+    </section>
 
-  <div class="divider"></div>
+    <!-- Overlays -->
+    <div class="label"><span>Overlays</span></div>
+    <section class="card" aria-label="Overlays">
+      <label class="row toggle-row"><svg width="18" height="18"><use href="#i-music"/></svg><span>Track info</span><input type="checkbox" class="switch" data-toggle="track"></label>
+      <label class="row toggle-row"><svg width="18" height="18"><use href="#i-lyrics"/></svg><span>Lyrics</span><input type="checkbox" class="switch" data-toggle="lyrics"></label>
+      <label class="row toggle-row"><svg width="18" height="18"><use href="#i-clock"/></svg><span>Clock &amp; weather</span><input type="checkbox" class="switch" data-toggle="clock"></label>
+      <label class="row toggle-row"><svg width="18" height="18"><use href="#i-hash"/></svg><span>Photo counter</span><input type="checkbox" class="switch" data-toggle="photos"></label>
+      <label class="row toggle-row"><svg width="18" height="18"><use href="#i-battery"/></svg><span>Battery</span><input type="checkbox" class="switch" data-toggle="battery"></label>
+    </section>
+  </main>
+</div>
 
-  <!-- SLIDESHOW SECTION -->
-  <div class="section section-slide">
-    <div class="section-label">Slideshow</div>
-
-    <div class="slide-main-row">
-      <button class="btn btn-slide" data-action="prev-photo">
-        <span class="btn-icon">◀</span>
-        <span class="btn-label">Prev</span>
-      </button>
-      <button class="btn btn-slide btn-slide-pause" data-action="pause-slideshow" id="slidePauseBtn">
-        <span class="btn-icon" id="slideIcon">⏸</span>
-        <span class="btn-label" id="slideLabel">Pause</span>
-      </button>
-      <button class="btn btn-slide" data-action="next-photo">
-        <span class="btn-icon">▶</span>
-        <span class="btn-label">Next</span>
-      </button>
-    </div>
-
-    <div class="viz-row">
-      <button class="btn btn-viz" data-action="prev-preset">
-        <span class="btn-icon">◀</span>
-        <span class="btn-label">Viz Preset</span>
-      </button>
-      <button class="btn btn-viz" data-action="next-preset">
-        <span class="btn-icon">▶</span>
-        <span class="btn-label">Viz Preset</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="divider"></div>
-
-  <!-- DISPLAY TOGGLES -->
-  <div class="section section-toggle">
-    <div class="section-label">Display</div>
-
-    <div class="toggle-grid">
-      <button class="btn btn-toggle btn-viz-mode" data-action="toggle-viz-mode" data-viz-state="photos">
-        <span class="btn-icon">🎨</span>
-        <span class="btn-label">Photos</span>
-      </button>
-      <button class="btn btn-toggle" data-action="toggle-track" data-toggle="track">
-        <span class="btn-icon">🎵</span>
-        <span class="btn-label">Track</span>
-      </button>
-      <button class="btn btn-toggle" data-action="toggle-lyrics" data-toggle="lyrics">
-        <span class="btn-icon">📝</span>
-        <span class="btn-label">Lyrics</span>
-      </button>
-      <button class="btn btn-toggle" data-action="toggle-clock" data-toggle="clock">
-        <span class="btn-icon">🕐</span>
-        <span class="btn-label">Clock</span>
-      </button>
-      <button class="btn btn-toggle" data-action="toggle-battery" data-toggle="battery">
-        <span class="btn-icon">🔋</span>
-        <span class="btn-label">Battery</span>
-      </button>
-      <button class="btn btn-toggle" data-action="toggle-photos" data-toggle="photos">
-        <span class="btn-icon">🖼</span>
-        <span class="btn-label">Photos #</span>
-      </button>
-    </div>
-  </div>
-
-</div><!-- .remote -->
-
-<!-- TOAST -->
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-  // ── CONFIG ──────────────────────────────────────────────────────────────
   // WebSocket port — must match the server started in the Tauri app
   const WS_PORT = 9091;
   const VIZ_MODES = ['photos', 'visualizer', 'split'];
+  // Overlay key (server toggle-state key) → action sent to the server
+  const TOGGLE_ACTIONS = { track: 'toggle-track', lyrics: 'toggle-lyrics', clock: 'toggle-clock', battery: 'toggle-battery', photos: 'toggle-photos' };
 
-  // ── STATE ────────────────────────────────────────────────────────────────
   const state = {
     connected: false,
     playing: false,
     slideshowPaused: false,
     vizMode: 'photos',
-    toggles: {
-      track: false,
-      lyrics: false,
-      clock: false,
-      battery: false,
-      photos: false,
-    },
+    toggles: { track: false, lyrics: false, clock: false, battery: false, photos: false },
   };
 
   let ws = null;
   let reconnectTimer = null;
   let toastTimer = null;
 
-  // ── DOM ──────────────────────────────────────────────────────────────────
-  const statusLed  = document.getElementById('statusLed');
-  const statusText = document.getElementById('statusText');
-  const playIcon   = document.getElementById('playIcon');
-  const slideIcon  = document.getElementById('slideIcon');
-  const slideLabel = document.getElementById('slideLabel');
-  const toast      = document.getElementById('toast');
+  const $ = id => document.getElementById(id);
+  const app = $('app'), statusChip = $('status'), toast = $('toast');
 
-  // ── WEBSOCKET ────────────────────────────────────────────────────────────
+  // ── WebSocket ─────────────────────────────────────────────────────────────
   function connect() {
     if (ws) { ws.close(); ws = null; }
     clearTimeout(reconnectTimer);
-
-    const host = window.location.hostname;
-    const url = `ws://${host}:${WS_PORT}/ws`;
-
     try {
-      ws = new WebSocket(url);
+      ws = new WebSocket(`ws://${window.location.hostname}:${WS_PORT}/ws`);
     } catch (e) {
       setStatus('error');
       return;
     }
-
-    ws.onopen = () => {
-      setStatus('connected');
-    };
-
-    ws.onmessage = (ev) => {
-      try {
-        const msg = JSON.parse(ev.data);
-        handleServerMsg(msg);
-      } catch (_) {}
-    };
-
+    ws.onopen = () => setStatus('connected');
+    ws.onmessage = ev => { try { handleServerMsg(JSON.parse(ev.data)); } catch (_) {} };
     ws.onclose = () => {
       if (state.connected) showToast('Connection lost. Reconnecting…');
       setStatus('disconnected');
       reconnectTimer = setTimeout(connect, 3000);
     };
-
-    ws.onerror = () => {
-      setStatus('error');
-    };
+    ws.onerror = () => setStatus('error');
   }
 
-  function send(action, payload = {}) {
+  function send(action) {
     if (!ws || ws.readyState !== WebSocket.OPEN) {
       showToast('Not connected');
-      return;
+      return false;
     }
-    ws.send(JSON.stringify({ action, ...payload }));
+    ws.send(JSON.stringify({ action }));
+    return true;
   }
 
-  // ── SERVER MESSAGES (state sync) ─────────────────────────────────────────
+  // ── Server messages (state sync) ──────────────────────────────────────────
   function handleServerMsg(msg) {
     switch (msg.type) {
-      case 'playback-state':
-        state.playing = !msg.paused;
-        updatePlayIcon();
-        break;
-      case 'slideshow-state':
-        state.slideshowPaused = msg.paused;
-        updateSlideIcon();
-        break;
-      case 'toggle-state':
-        if (msg.key in state.toggles) {
-          state.toggles[msg.key] = msg.value;
-          updateToggleUI(msg.key);
-        }
-        break;
-      case 'viz-mode':
-        state.vizMode = msg.mode;
-        updateVizModeUI();
-        break;
+      case 'playback-state':  state.playing = !msg.paused; break;
+      case 'slideshow-state': state.slideshowPaused = msg.paused; break;
+      case 'toggle-state':    if (msg.key in state.toggles) state.toggles[msg.key] = msg.value; break;
+      case 'viz-mode':        state.vizMode = msg.mode; break;
       case 'full-state':
-        // initial sync blob
-        if (msg.playing !== undefined)        { state.playing = msg.playing; updatePlayIcon(); }
-        if (msg.slideshowPaused !== undefined) { state.slideshowPaused = msg.slideshowPaused; updateSlideIcon(); }
-        if (msg.toggles)                       { Object.assign(state.toggles, msg.toggles); syncAllToggles(); }
-        if (msg.vizMode !== undefined)         { state.vizMode = msg.vizMode; updateVizModeUI(); }
+        if (msg.playing !== undefined)         state.playing = msg.playing;
+        if (msg.slideshowPaused !== undefined) state.slideshowPaused = msg.slideshowPaused;
+        if (msg.toggles)                       Object.assign(state.toggles, msg.toggles);
+        if (msg.vizMode !== undefined)         state.vizMode = msg.vizMode;
         break;
+      default: return;
     }
+    render();
   }
 
-  // ── STATUS ────────────────────────────────────────────────────────────────
+  // ── Rendering ─────────────────────────────────────────────────────────────
   function setStatus(s) {
-    state.connected = (s === 'connected');
-    statusLed.className = 'status-led' + (s === 'connected' ? ' connected' : s === 'error' ? ' error' : '');
-    statusText.textContent = s === 'connected' ? 'LIVE' : s === 'error' ? 'ERROR' : 'OFFLINE';
+    state.connected = s === 'connected';
+    app.classList.toggle('offline', !state.connected);
+    statusChip.className = 'chip' + (s === 'connected' ? ' on' : s === 'error' ? ' error' : '');
+    statusChip.textContent = s === 'connected' ? 'Live' : s === 'error' ? 'Error' : 'Offline';
   }
 
-  // ── UI SYNC ────────────────────────────────────────────────────────────────
-  function updatePlayIcon() {
-    playIcon.textContent = state.playing ? '⏸' : '▶';
-    playIcon.closest('.btn').querySelector('.btn-label').textContent = state.playing ? 'Pause' : 'Play';
+  function render() {
+    $('playIcon').setAttribute('href', state.playing ? '#i-pause' : '#i-play');
+    $('playBtn').setAttribute('aria-label', state.playing ? 'Pause' : 'Play');
+    $('playState').textContent = state.playing ? 'Playing' : 'Paused';
+
+    const paused = state.slideshowPaused;
+    $('slideIcon').setAttribute('href', paused ? '#i-play' : '#i-pause');
+    $('slideLabel').textContent = paused ? 'Resume slideshow' : 'Pause slideshow';
+    $('slideChip').textContent = paused ? 'Paused' : 'Running';
+    $('slideChip').classList.toggle('on', !paused);
+
+    document.querySelectorAll('input[name="vizMode"]').forEach(r => { r.checked = r.value === state.vizMode; });
+    document.querySelectorAll('[data-toggle]').forEach(sw => { sw.checked = !!state.toggles[sw.dataset.toggle]; });
   }
 
-  function updateSlideIcon() {
-    slideIcon.textContent = state.slideshowPaused ? '▶' : '⏸';
-    slideLabel.textContent = state.slideshowPaused ? 'Resume' : 'Pause';
-  }
+  // ── Actions (optimistic; the server echoes the real state) ───────────────
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const action = btn.dataset.action;
+      if (!send(action)) return;
+      if (action === 'play-pause')      state.playing = !state.playing;
+      if (action === 'pause-slideshow') state.slideshowPaused = !state.slideshowPaused;
+      render();
+    });
+  });
 
-  function updateVizModeUI() {
-    const btn = document.querySelector('[data-action="toggle-viz-mode"]');
-    if (!btn) return;
-    btn.dataset.vizState = state.vizMode;
-    const labels = { photos: 'Photos', visualizer: 'Viz', split: 'Split' };
-    btn.querySelector('.btn-label').textContent = labels[state.vizMode] || state.vizMode;
-  }
-
-  function updateToggleUI(key) {
-    const btn = document.querySelector(`[data-toggle="${key}"]`);
-    if (btn) btn.classList.toggle('active', !!state.toggles[key]);
-  }
-
-  function syncAllToggles() {
-    Object.keys(state.toggles).forEach(updateToggleUI);
-  }
-
-  // ── BUTTON ACTIONS ────────────────────────────────────────────────────────
-  function handleAction(action) {
-    send(action);
-
-    // optimistic local state for toggles
-    switch (action) {
-      case 'play-pause':
-        state.playing = !state.playing;
-        updatePlayIcon();
-        break;
-      case 'pause-slideshow':
-        state.slideshowPaused = !state.slideshowPaused;
-        updateSlideIcon();
-        break;
-      case 'toggle-viz-mode': {
-        const idx = VIZ_MODES.indexOf(state.vizMode);
-        state.vizMode = VIZ_MODES[(idx + 1) % VIZ_MODES.length];
-        updateVizModeUI();
-        break;
+  // The server only cycles the mode, so step forward until the picked one.
+  document.querySelectorAll('input[name="vizMode"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const steps = (VIZ_MODES.indexOf(radio.value) - VIZ_MODES.indexOf(state.vizMode) + VIZ_MODES.length) % VIZ_MODES.length;
+      for (let i = 0; i < steps; i++) {
+        if (!send('toggle-viz-mode')) break;
+        state.vizMode = VIZ_MODES[(VIZ_MODES.indexOf(state.vizMode) + 1) % VIZ_MODES.length];
       }
-      case 'toggle-track':
-        state.toggles.track = !state.toggles.track;
-        updateToggleUI('track');
-        break;
-      case 'toggle-lyrics':
-        state.toggles.lyrics = !state.toggles.lyrics;
-        updateToggleUI('lyrics');
-        break;
-      case 'toggle-clock':
-        state.toggles.clock = !state.toggles.clock;
-        updateToggleUI('clock');
-        break;
-      case 'toggle-battery':
-        state.toggles.battery = !state.toggles.battery;
-        updateToggleUI('battery');
-        break;
-      case 'toggle-photos':
-        state.toggles.photos = !state.toggles.photos;
-        updateToggleUI('photos');
-        break;
-    }
-  }
+      render();
+    });
+  });
 
-  // ── TOAST ─────────────────────────────────────────────────────────────────
+  document.querySelectorAll('[data-toggle]').forEach(sw => {
+    sw.addEventListener('change', () => {
+      const key = sw.dataset.toggle;
+      if (send(TOGGLE_ACTIONS[key])) state.toggles[key] = sw.checked;
+      render();
+    });
+  });
+
   function showToast(msg, duration = 2200) {
     clearTimeout(toastTimer);
     toast.textContent = msg;
@@ -775,16 +333,7 @@
     toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
   }
 
-  // ── BUTTON BINDINGS ───────────────────────────────────────────────────────
-  document.querySelectorAll('[data-action]').forEach(btn => {
-    btn.addEventListener('click', () => handleAction(btn.dataset.action));
-    // prevent double-fire on mobile
-    btn.addEventListener('touchend', (e) => e.preventDefault());
-    btn.addEventListener('touchend', () => handleAction(btn.dataset.action));
-  });
-
-  // ── INIT ──────────────────────────────────────────────────────────────────
-  updateVizModeUI();
+  render();
   connect();
 </script>
 </body>

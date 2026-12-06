@@ -44,7 +44,7 @@ The app is built on **Tauri v2** (Windows), using **WASAPI loopback** (via Rust)
 - **Song & volume toasts** — brief on-screen notifications on track change and volume adjustment, with configurable duration and scale
 - **Display window** — designed for a second monitor, projector, or TV; features native one-click Miracast/TV casting that automatically routes the window and fullscreens it; position persisted across restarts and validated against connected monitors; screensaver/sleep blocked while open; press F1 for an on-screen hotkey cheat sheet
 - **Control window** — tabbed (Music · Photos · Visuals · Overlays · Remote) and reopens on the tab you last used; the full player sits on the Music tab and shrinks to a one-line player on the others; the display controls (what's on screen, Open Display, Cast to TV) are on every tab; all display settings apply to the display window instantly, without a restart; a Help panel (help icon or F1) shows the version, every hotkey, Reset and credits
-- **Phone remote control** — browser-based remote served over Wi-Fi; control playback, volume, slideshow, presets, and display toggles from any phone on the local network; QR code for quick access
+- **Phone remote control** — browser-based remote served over Wi-Fi, styled like the control window; control playback, volume, slideshow, what's on screen (Photos · Visualizer · Split), presets and overlays from any phone on the local network; QR code for quick access
 
 ![The control window's Music, Visuals and Overlays tabs, and the phone remote](docs/images/control-and-remote.jpg)
 
