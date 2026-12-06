@@ -1,4 +1,4 @@
-Party Display v1.0.0 — Windows 64-bit Portable
+Party Display v1.0.1 — Windows 64-bit Portable
 ===============================================
 
   Website: https://fmpallini.github.io/PartyDisplay/

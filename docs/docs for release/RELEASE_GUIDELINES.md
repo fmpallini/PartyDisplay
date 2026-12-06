@@ -14,6 +14,7 @@ Quality work (tests for new code, `/code-review`, `/security-review`) belongs on
 - If tag `v<version in app/package.json>` already exists, bump per [`VERSION_BUMP.md`](VERSION_BUMP.md).
 - If features changed since the last tag, update `README.md` and `docs/docs for release/README.txt`.
 - Do **not** edit `site/index.html`: its version and checksum are filled in at deploy.
+- `README.txt`'s title line (`Party Display vX.Y.Z`) is stamped with the tag's version when the zip is built; keep that line's shape.
 
 **3. Commit, tag, push**
 ```
