@@ -1,0 +1,45 @@
+name: Pages
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Publish landing page
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fill in zip checksum (VirusTotal link)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG=$(grep -oE 'releases/download/v[0-9]+\.[0-9]+\.[0-9]+/' site/index.html | head -1 | cut -d/ -f3)
+          [ -n "$TAG" ] || { echo "No download link found in site/index.html"; exit 1; }
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern checksums.txt --dir "$RUNNER_TEMP"
+          # checksums.txt is written on Windows (CRLF): strip \r before matching
+          SHA=$(tr -d '\r' < "$RUNNER_TEMP/checksums.txt" | awk -v f="party-display-$TAG.zip" '$2 == f { print $1 }')
+          [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "No SHA-256 for party-display-$TAG.zip in checksums.txt"; exit 1; }
+          # The committed page carries the previous release's hash: replace it with this one
+          sed -i -E "s/[0-9a-f]{64}/$SHA/g" site/index.html
+          [ "$(grep -o "$SHA" site/index.html | wc -l)" -eq 2 ] || { echo "Expected 2 SHA-256 occurrences in site/index.html"; exit 1; }
+          echo "$TAG -> $SHA"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

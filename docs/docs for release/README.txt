@@ -1,6 +1,7 @@
 Party Display v1.0.0 — Windows 64-bit Portable
 ===============================================
 
+  Website: https://fmpallini.github.io/PartyDisplay/
   GitHub:  https://github.com/fmpallini/PartyDisplay
   License: GNU Affero General Public License v3 (see LICENSE.txt)
 
