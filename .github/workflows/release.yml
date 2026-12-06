@@ -35,6 +35,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app/src-tauri
+          # A tag's cache is never restored by another tag: don't save it.
+          save-if: false
 
       - name: Build
         run: npm run tauri build
