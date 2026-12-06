@@ -51,7 +51,11 @@ jobs:
           $zipName = "party-display-$version.zip"
           $staging = New-Item -ItemType Directory -Force "staging"
           Copy-Item "app/src-tauri/target/x86_64-pc-windows-msvc/release/party-display.exe" "$staging/"
-          Copy-Item "docs/docs for release/README.txt" "$staging/"
+          # Stamp the tag's version into README.txt's title line, so it never ships stale.
+          $readme = [IO.File]::ReadAllText("docs/docs for release/README.txt")
+          $pattern = [regex]'^Party Display v\S+'
+          if (-not $pattern.IsMatch($readme)) { throw "README.txt must start with 'Party Display v<version>'" }
+          [IO.File]::WriteAllText("$staging/README.txt", $pattern.Replace($readme, "Party Display $version", 1), [Text.UTF8Encoding]::new($false))
           Copy-Item "docs/docs for release/LICENSE.txt" "$staging/"
           Copy-Item "presets" "$staging/presets" -Recurse
           Compress-Archive -Path "$staging/*" -DestinationPath $zipName
