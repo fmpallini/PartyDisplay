@@ -1,11 +1,13 @@
 version: 2
+# One grouped PR per ecosystem per week. Majors are ignored here and done by hand.
 updates:
   - package-ecosystem: "npm"
     directory: "/app"
     schedule:
       interval: "weekly"
-    target-branch: "dev"
-    open-pull-requests-limit: 10
+    groups:
+      npm:
+        patterns: ["*"]
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
@@ -14,8 +16,9 @@ updates:
     directory: "/app/src-tauri"
     schedule:
       interval: "weekly"
-    target-branch: "dev"
-    open-pull-requests-limit: 10
+    groups:
+      cargo:
+        patterns: ["*"]
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
@@ -24,8 +27,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    target-branch: "dev"
-    open-pull-requests-limit: 10
+    groups:
+      actions:
+        patterns: ["*"]
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]

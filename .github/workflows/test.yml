@@ -4,9 +4,13 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 on:
   push:
-    branches: [master, dev]
+    branches: [master]
   pull_request:
-    branches: [master, dev]
+    branches: [master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   frontend-checks:
@@ -52,28 +56,6 @@ jobs:
         env:
           CARGO_BUILD_JOBS: "2"
       - name: Test
-        id: test
-        run: |
-          cargo nextest run --workspace 2>&1 | Tee-Object -FilePath nextest-output.txt
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        run: cargo nextest run --workspace
         env:
           CARGO_BUILD_JOBS: "2"
-
-      - name: Generate Summary
-        if: always()
-        run: |
-          if (Test-Path nextest-output.txt) {
-            $content = Get-Content nextest-output.txt -Raw
-            $summaryMatch = [regex]::Match($content, '(?m)^.*tests run:.*$')
-            
-            "### 🦀 Rust Test Results" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-            if ($summaryMatch.Success) {
-              $cleanSummary = $summaryMatch.Value -replace "`e\[[0-9;]*m", ""
-              "**$($cleanSummary.Trim())**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-            }
-            if ('${{ steps.test.outcome }}' -eq 'success') {
-              "✅ All tests passed successfully!" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-            } else {
-              "❌ Some tests failed." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-            }
-          }

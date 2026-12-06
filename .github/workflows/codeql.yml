@@ -2,11 +2,14 @@ name: CodeQL
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+# Not a merge gate: runs after code lands on master, and weekly to pick up new queries.
 on:
   push:
-    branches: [master, dev]
-  pull_request:
-    branches: [master, dev]
+    branches: [master]
+    paths-ignore: ['**.md', 'site/**', 'docs/**', 'promo/**', 'presets/**']
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
 
 jobs:
   analyze-javascript:

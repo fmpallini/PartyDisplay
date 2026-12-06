@@ -2,7 +2,16 @@
 
 Run against the built `party-display.exe` release artifact.
 
-**Pass criteria:** every box checked. Any failure = stop release, file a bug.
+**Every release:** the smoke test below (~10 min). It covers what only the packaged build can break.
+**Then:** the full sections for the areas changed since the last tag (`git diff --stat <last-tag>..HEAD`).
+**Pass criteria:** every box you ran is checked. Any failure = stop release, file a bug.
+
+## Smoke test
+
+- [ ] Unzipped over the previous release: app opens, Spotify session still recognized (§1, §2)
+- [ ] Display window opens; preset list populates from the bundled `presets/` folder (§1, §7)
+- [ ] Local folder plays audio and the visualizer reacts (§3)
+- [ ] A changed setting survives quit and relaunch (§9)
 
 > Each section maps to a future automated scenario (tauri-driver + Playwright).
 > Keep items atomic with clear pass/fail criteria to ease that migration.
