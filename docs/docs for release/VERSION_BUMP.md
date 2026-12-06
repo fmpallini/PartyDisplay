@@ -1,12 +1,7 @@
 ## Version Bump
 
-Update version in **4 files only**:
+The version lives in **2 files**. `tauri.conf.json` reads it from `app/package.json`; lock files update themselves.
 
-| File | Field |
-|------|-------|
-| `app/package.json` | `"version"` |
-| `app/src-tauri/Cargo.toml` | `version` under `[workspace.package]` |
-| `app/src-tauri/tauri.conf.json` | `"version"` |
-| `app/src-tauri/Cargo.lock` | `version` under `name = "party-display"` AND `name = "party-display-core"` |
-
-Then run `npm install` in `app/` to update `package-lock.json`.
+1. `cd app && npm version X.Y.Z --no-git-tag-version` — updates `package.json` and `package-lock.json`.
+2. Set `version = "X.Y.Z"` under `[workspace.package]` in `app/src-tauri/Cargo.toml`.
+3. `cd app/src-tauri && cargo check` — updates `Cargo.lock`.
