@@ -41,10 +41,14 @@ windows = { version = "0.62", features = [
 base64 = "0.23"
 party-display-core = { path = "party-display-core" }
 
-[profile.test]
-opt-level = 0
-debug = 0
-incremental = true
+# Debug builds keep line tables for our crates (readable backtraces) and no debug
+# info for dependencies, to keep target/ small. Tests inherit this
+# profile, so `cargo test` and `tauri dev` share compiled dependencies.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
 
 [profile.release]
 panic = "abort"

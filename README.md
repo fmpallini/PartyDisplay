@@ -181,7 +181,7 @@ cd app
 npm run tauri build
 ```
 
-The output binary will be at `app/src-tauri/target/x86_64-pc-windows-msvc/release/party-display.exe`.
+The output binary will be at `app/src-tauri/target/release/party-display.exe`.
 
 > **Note:** The first Rust build takes several minutes — subsequent builds are incremental.
 
