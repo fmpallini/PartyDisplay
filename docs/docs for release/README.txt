@@ -149,7 +149,8 @@ HOW TO RUN
   - Browser-based remote control served over Wi-Fi (no app install needed)
   - Enable in the control panel — shows URL and QR code for quick access
   - Controls: play/pause, previous/next track, volume, slideshow navigation,
-    visualizer preset cycling, and all display toggles
+    what's on screen (Photos / Visualizer / Split), previous/next visualizer
+    preset, and a switch for each overlay
   - Works from any phone or tablet browser on the local network
 
  DISPLAY WINDOW
