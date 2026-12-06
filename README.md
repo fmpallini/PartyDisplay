@@ -2,7 +2,7 @@
 
 > A vibe coding exercise — building a full-featured party display, driven entirely by AI agents.
 
-**Website & download:** https://fmpallini.github.io/PartyDisplay/
+**[Website & download](https://fmpallini.github.io/PartyDisplay/)** · **[Latest release](https://github.com/fmpallini/PartyDisplay/releases/latest)** · **[30-second demo video](https://youtube.com/shorts/f2L2gla46co)** (YouTube Short, Portuguese captions)
 
 [![Tests](https://github.com/fmpallini/PartyDisplay/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/fmpallini/PartyDisplay/actions/workflows/test.yml)
 [![Dependabot Updates](https://github.com/fmpallini/PartyDisplay/actions/workflows/dependabot/dependabot-updates/badge.svg?branch=master)](https://github.com/fmpallini/PartyDisplay/actions/workflows/dependabot/dependabot-updates)
@@ -12,7 +12,7 @@
 
 ## What is this?
 
-![Screenshot of Party Display at version v0.9.9](docs/docs%20for%20release/sample_image.png)
+![Party Display's display window in split view: a MilkDrop visualizer next to a party photo, with synced lyrics, the playing track and the clock and weather overlay](docs/images/display-split.jpg)
 
 Party Display is a desktop party utility — a jukebox that throws psychedelic MilkDrop visualizations and your personal photos onto a projector or TV, synced to whatever music is playing. Use any audio source: play from a local folder, stream from a DLNA/UPnP media server, let any external app or website drive the sound, or connect native Spotify integration if you want it. Think of it as a full party backdrop that actually reacts to sound.
 
@@ -20,10 +20,21 @@ The app is built on **Tauri v2** (Windows), using **WASAPI loopback** (via Rust)
 
 ---
 
+## Quick start
+
+1. Download `party-display-vX.Y.Z.zip` from the [website](https://fmpallini.github.io/PartyDisplay/) or the [latest release](https://github.com/fmpallini/PartyDisplay/releases/latest).
+2. Unzip it anywhere and run `party-display.exe`. It's portable: nothing is installed.
+3. Play music in any app or website. The default **External** source picks it up, and the visualizer reacts to it.
+4. Click **Open Display** to show the visuals on a second monitor or projector, or the cast button to send them to a TV over Miracast.
+
+**Requirements:** Windows 10 (build 1903+) or Windows 11, 64-bit, and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (already installed on Windows 11 and most Windows 10 PCs). Native Spotify playback needs a Spotify Premium account and a free Client ID, which a guided setup screen walks you through. macOS and Linux aren't supported.
+
+---
+
 ## Key features
 
 - **Spotify Connect** — registers as a real Spotify device via the Web Playback SDK inside WebView2; full OAuth PKCE with tokens stored in the Windows credential store and automatic refresh across restarts; Client ID entered at runtime via a guided setup screen (no build-time configuration needed)
-- **External audio source** — pass-through mode that forwards system-wide media and volume keys (play/pause, next/prev, volume up/down) via Windows virtual-key codes; WASAPI loopback still drives the visualizer; song info (title, artist, album art) and lyrics fetched automatically via Windows System Media Transport Controls (SMTC) — requires Windows 10 build 1903+
+- **External audio source** — pass-through mode that forwards system-wide media and volume keys (play/pause, next/prev, volume up/down) via Windows virtual-key codes; WASAPI loopback still drives the visualizer; song info (title, artist, album art) and lyrics fetched automatically via Windows System Media Transport Controls (SMTC), and the control window shows which app is playing (e.g. "Playing from Google Chrome"); the progress bar and synced lyrics keep moving between the player's position reports, which many browsers only send on play, pause or seek — requires Windows 10 build 1903+
 - **Local audio files** — plays a local folder of audio files (MP3, FLAC, WAV, OGG, M4A, AAC, OPUS) through the built-in HTML5 player; reads embedded metadata (title, artist, album art); alphabetical or shuffle order; optional recursive scan
 - **DLNA / UPnP media** — discovers UPnP/DLNA servers on the local network; browse their containers directly in the control panel; stream audio tracks and photos from any DLNA server (NAS, media server, etc.) via a local HTTP proxy that handles range requests for seeking
 - **Photo slideshow** — watches a local folder or a DLNA container for images (JPEG, PNG, WebP, GIF, BMP, TIFF); shuffle or alphabetical order with resume; 8 transition effects; configurable timing and image fit
@@ -32,8 +43,10 @@ The app is built on **Tauri v2** (Windows), using **WASAPI loopback** (via Rust)
 - **Corner widgets** — track overlay (artist + title + progress), clock & weather (Open-Meteo, auto-detected or manual city), battery indicator; all four corners supported with graceful stacking
 - **Song & volume toasts** — brief on-screen notifications on track change and volume adjustment, with configurable duration and scale
 - **Display window** — designed for a second monitor, projector, or TV; features native one-click Miracast/TV casting that automatically routes the window and fullscreens it; position persisted across restarts and validated against connected monitors; screensaver/sleep blocked while open; press F1 for an on-screen hotkey cheat sheet
-- **Live settings sync** — all display settings update instantly on the display window without restart; tabbed control panel (Music · Photos · Visuals · Overlays · Remote) with a player that stays visible on every tab
+- **Control window** — tabbed (Music · Photos · Visuals · Overlays · Remote) and reopens on the tab you last used; the full player sits on the Music tab and shrinks to a one-line player on the others; the display controls (what's on screen, Open Display, Cast to TV) are on every tab; all display settings apply to the display window instantly, without a restart; a Help panel (help icon or F1) shows the version, every hotkey, Reset and credits
 - **Phone remote control** — browser-based remote served over Wi-Fi; control playback, volume, slideshow, presets, and display toggles from any phone on the local network; QR code for quick access
+
+![The control window's Music, Visuals and Overlays tabs, and the phone remote](docs/images/control-and-remote.jpg)
 
 ---
 
@@ -116,7 +129,8 @@ The two WebView2 windows are independent renderer processes that communicate thr
 ## Project structure
 
 ```
-vcup2/
+PartyDisplay/
+├── .github/workflows/          # CI: tests, CodeQL, release build, VirusTotal scan, Pages deploy
 ├── app/                        # Tauri v2 application
 │   ├── src/                    # React + TypeScript frontend
 │   │   ├── components/         # UI components (toasts, overlays, widgets, panels)
@@ -128,8 +142,12 @@ vcup2/
 │   │   └── party-display-core/ # Pure Rust lib (no Tauri deps, unit-testable): dlna · dlna_proxy · local_audio · presets · slideshow · smtc · system
 │   └── package.json
 ├── presets/                    # MilkDrop preset JSONs (bundled next to exe at release)
+├── remote/                     # Phone remote page (embedded in the exe, served over Wi-Fi)
+├── site/                       # GitHub Pages landing page (fmpallini.github.io/PartyDisplay)
 ├── docs/
-│   └── docs for release/       # README.txt, LICENSE.txt, sample screenshot
+│   ├── docs for release/       # README.txt + LICENSE.txt shipped in the zip, release and version-bump procedures
+│   ├── images/                 # README screenshots
+│   └── testing/                # Manual release checklist
 ├── release/                    # Built release zips (gitignored)
 ├── CLAUDE.md                   # AI agent instructions (release procedure, conventions)
 └── README.md
@@ -201,6 +219,8 @@ You can also verify the SHA-256 checksum against `checksums.txt` bundled in the 
 # PowerShell
 (Get-FileHash party-display-vX.Y.Z.zip -Algorithm SHA256).Hash.ToLower()
 ```
+
+Every published zip is also scanned by [VirusTotal](https://www.virustotal.com). The result and a link to the full report are added to the bottom of each release's notes, and the [website](https://fmpallini.github.io/PartyDisplay/) links to the report for the current version.
 
 ---
 
