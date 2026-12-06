@@ -48,6 +48,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app/src-tauri
+          # Only master's cache is reusable by later runs; PR caches (~1 GB each) just evict it.
+          save-if: ${{ github.ref == 'refs/heads/master' }}
       - uses: taiki-e/install-action@nextest
       - name: Format
         run: cargo fmt --all -- --check

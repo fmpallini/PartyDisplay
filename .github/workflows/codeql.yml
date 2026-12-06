@@ -63,6 +63,11 @@ jobs:
               - app/src-tauri/party-display-core/src
             paths-ignore:
               - app/src-tauri/target
+            # Plain HTTP is intentional here: ip-api.com (IP geolocation for the weather
+            # widget) is HTTP-only on its free tier, and DLNA/UPnP is HTTP by spec.
+            query-filters:
+              - exclude:
+                  id: rust/non-https-url
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
