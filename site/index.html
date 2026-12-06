@@ -3,9 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Party Display</title>
-  <meta name="description" content="A desktop party jukebox that throws MilkDrop visualizations and your photos onto a projector or TV, synced to the music.">
+  <title>Party Display – Music Visualizer &amp; Photo Slideshow for Windows</title>
+  <meta name="description" content="Free, open-source Windows app that turns a projector or TV into a party backdrop: MilkDrop visuals, a photo slideshow and synced lyrics that react to any music.">
+  <link rel="canonical" href="https://fmpallini.github.io/PartyDisplay/">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#1a0536">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Party Display">
+  <meta property="og:url" content="https://fmpallini.github.io/PartyDisplay/">
+  <meta property="og:title" content="Party Display – MilkDrop visuals and your photos on the big screen">
+  <meta property="og:description" content="Free Windows app that throws music-reactive MilkDrop visuals, a photo slideshow and synced lyrics onto a projector or TV.">
+  <meta property="og:image" content="https://fmpallini.github.io/PartyDisplay/display-split.jpg">
+  <meta property="og:image:width" content="1920">
+  <meta property="og:image:height" content="1080">
+  <meta property="og:image:alt" content="A MilkDrop visualizer next to a party photo, with synced lyrics and the playing track">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Party Display",
+    "description": "A Windows desktop party jukebox that throws MilkDrop music visualizations, a photo slideshow and synced lyrics onto a projector or TV, synced to whatever music is playing.",
+    "url": "https://fmpallini.github.io/PartyDisplay/",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Windows 10, Windows 11",
+    "downloadUrl": "https://github.com/fmpallini/PartyDisplay/releases/latest",
+    "screenshot": [
+      "https://fmpallini.github.io/PartyDisplay/display-split.jpg",
+      "https://fmpallini.github.io/PartyDisplay/control-and-remote.jpg"
+    ],
+    "image": "https://fmpallini.github.io/PartyDisplay/display-split.jpg",
+    "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "fmpallini", "url": "https://github.com/fmpallini" },
+    "sameAs": ["https://github.com/fmpallini/PartyDisplay"]
+  }
+  </script>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
@@ -64,11 +100,24 @@
     .safety ul { margin: 0; padding: 0; list-style: none; }
     .safety a { color: #ffe97a; }
     .safety code { font-size: .8rem; word-break: break-all; color: #8f8aa6; }
+    section > h2 { margin: 3.5rem 0 1.25rem; font-size: 1.5rem; }
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; text-align: left; }
+    .feature { padding: 1rem 1.2rem; border-radius: 12px; background: rgba(255, 255, 255, .05); }
+    .feature h3 { margin: 0 0 .4rem; font-size: 1rem; color: #ffe97a; }
+    .feature p { margin: 0; font-size: .92rem; line-height: 1.5; color: #b9b5cc; }
+    figure { margin: 0 0 2rem; }
+    figure img { width: 100%; height: auto; border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, .5); }
+    figcaption { margin-top: .6rem; font-size: .9rem; color: #8f8aa6; }
+    .faq { text-align: left; max-width: 680px; margin: 0 auto; }
+    .faq h3 { margin: 1.5rem 0 .3rem; font-size: 1rem; }
+    .faq p { margin: 0; line-height: 1.6; color: #b9b5cc; }
+    a { color: #ffe97a; }
+    footer { margin-top: 3.5rem; font-size: .85rem; color: #8f8aa6; }
   </style>
 </head>
 <body>
   <main>
-    <img class="logo" src="logo.svg" alt="Party Display logo">
+    <img class="logo" src="logo.svg" alt="Party Display logo" width="128" height="128">
     <h1>Party Display</h1>
     <span class="platform">FOR WINDOWS 10 / 11</span>
     <p class="tagline">A Windows desktop party jukebox that throws psychedelic MilkDrop visualizations and your photos onto a projector or TV, synced to whatever music is playing.</p>
@@ -96,6 +145,78 @@
       </ul>
       <p>SHA-256 of the zip: <code>ad42d789bfb8483265cbf180862917e7bee91c3da7f6aa23fadb0ac90e752b61</code></p>
     </section>
+
+    <section aria-labelledby="see-it">
+      <h2 id="see-it">See it in action</h2>
+      <figure>
+        <img src="display-split.jpg" width="1920" height="1080" loading="lazy"
+             alt="Party Display's display window in split view: a MilkDrop music visualizer next to a party photo, with synced lyrics, the playing track, and a clock and weather overlay">
+        <figcaption>The display window on a projector or TV: music visualizer and photo slideshow side by side, with synced lyrics.</figcaption>
+      </figure>
+      <figure>
+        <img src="control-and-remote.jpg" width="1873" height="1100" loading="lazy"
+             alt="The Party Display control window's Music, Visuals and Overlays tabs, and the phone remote control">
+        <figcaption>The control window on your laptop, and the phone remote anyone at the party can use.</figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="features">
+      <h2 id="features">Features</h2>
+      <div class="features">
+        <div class="feature">
+          <h3>MilkDrop music visualizer</h3>
+          <p>Psychedelic MilkDrop visuals (Butterchurn, WebGL) that react to the music in real time. 100 presets included, and you can add your own.</p>
+        </div>
+        <div class="feature">
+          <h3>Photo slideshow</h3>
+          <p>Shows a folder of your party photos with 8 transition effects, alone or side by side with the visualizer.</p>
+        </div>
+        <div class="feature">
+          <h3>Works with any music</h3>
+          <p>Play from YouTube, a browser or any music app on your PC, a local folder of MP3/FLAC files, or a DLNA/UPnP media server.</p>
+        </div>
+        <div class="feature">
+          <h3>Spotify Connect</h3>
+          <p>Optional: Party Display can show up as a Spotify device you play to from your phone (needs Spotify Premium).</p>
+        </div>
+        <div class="feature">
+          <h3>Synced lyrics</h3>
+          <p>Karaoke-style lyrics from LRCLIB, as an overlay or as a scrolling panel next to the photos.</p>
+        </div>
+        <div class="feature">
+          <h3>Projector, TV or second monitor</h3>
+          <p>Opens on a second screen, or casts to a TV over Miracast in one click. The screensaver and sleep stay off while it's open.</p>
+        </div>
+        <div class="feature">
+          <h3>Phone remote control</h3>
+          <p>Scan a QR code to control playback, volume, photos and visuals from any phone on the same Wi-Fi.</p>
+        </div>
+        <div class="feature">
+          <h3>On-screen overlays</h3>
+          <p>Now playing, clock and weather, and battery widgets in any corner, plus song and volume pop-ups.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="faq">
+      <h2 id="faq">FAQ</h2>
+      <div class="faq">
+        <h3>Is Party Display free?</h3>
+        <p>Yes. It's free and open source under the AGPL-3.0 license, with no ads or accounts.</p>
+        <h3>Do I need Spotify?</h3>
+        <p>No. By default the visualizer reacts to whatever your PC is playing, from YouTube in a browser to any music player. Spotify Connect is optional and needs a Spotify Premium account.</p>
+        <h3>Do I need to install anything?</h3>
+        <p>No. Unzip it and run <code>party-display.exe</code>. It needs the Microsoft Edge WebView2 Runtime, which Windows 11 and most Windows 10 PCs already have.</p>
+        <h3>How do I show it on a projector or TV?</h3>
+        <p>Connect the projector or TV as a second display and click Open Display, or use the cast button to send it to a Miracast TV over Wi-Fi.</p>
+        <h3>Does it run on macOS or Linux?</h3>
+        <p>No. It's Windows only (Windows 10 build 1903 or later, or Windows 11, 64-bit).</p>
+      </div>
+    </section>
+
+    <footer>
+      <p>Party Display is open source (AGPL-3.0) · <a href="https://github.com/fmpallini/PartyDisplay">Source code</a> · <a href="https://github.com/fmpallini/PartyDisplay/releases">All releases</a> · <a href="https://github.com/fmpallini/PartyDisplay/issues">Report a problem</a></p>
+    </footer>
   </main>
 </body>
 </html>
